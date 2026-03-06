@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leveling 2.0 — Server Owner Configurator</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { overflow-x: hidden; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #383a40; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #4a4d55; }
+input[type="range"] { -webkit-appearance: none; appearance: none; }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #5865f2; cursor: pointer; border: 2px solid #fff;
+  margin-top: -4px;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #5865f2; cursor: pointer; border: 2px solid #fff;
+}
+select { -webkit-appearance: none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo } = React;
+
+
+// ─── Design Tokens ───
+const BG = "#0f1117";
+const CARD = "#1a1d27";
+const BORDER = "#2a2d3a";
+const TEXT = "#e4e5e9";
+const TEXT_MUTED = "#8b8fa3";
+const TEXT_DIM = "#5c6078";
+const ACCENT = "#5865f2";
+const GREEN = "#57f287";
+const GOLD = "#f0b232";
+const RED = "#ed4245";
+const PURPLE = "#9b59b6";
+const CYAN = "#00b4d8";
+const PREMIUM_GRADIENT = "linear-gradient(135deg, #f0b232, #e67e22)";
+const PREMIUM_BG = "#2a2518";
+const PREMIUM_BORDER = "#f0b23240";
+
+// ─── Mock Data ───
+const MOCK_ROLES = [
+  { id: "r1", name: "Newcomer", color: "#95a5a6" },
+  { id: "r2", name: "Active Member", color: "#57f287" },
+  { id: "r3", name: "Regular", color: "#3498db" },
+  { id: "r4", name: "Trusted", color: "#9b59b6" },
+  { id: "r5", name: "Elite", color: "#e74c3c" },
+  { id: "r6", name: "Champion", color: "#f0b232" },
+  { id: "r7", name: "Server Booster", color: "#f47fff" },
+  { id: "r8", name: "VIP", color: "#f0b232" },
+  { id: "r9", name: "Moderator", color: "#57f287" },
+];
+
+const MOCK_UGC_STICKERS = [
+  { id: "s1", name: "Wave Sticker", icon: "👋", bgColor: "#ffeaa7", accent: "#fdcb6e" },
+  { id: "s2", name: "Fire Sticker", icon: "🔥", bgColor: "#fab1a0", accent: "#e17055" },
+  { id: "s3", name: "Heart Sticker", icon: "💖", bgColor: "#fd79a8", accent: "#e84393" },
+  { id: "s4", name: "Star Sticker", icon: "⭐", bgColor: "#ffeaa7", accent: "#f0b232" },
+  { id: "s5", name: "Cool Sticker", icon: "😎", bgColor: "#81ecec", accent: "#00cec9" },
+  { id: "s6", name: "GG Sticker", icon: "🎮", bgColor: "#a29bfe", accent: "#6c5ce7" },
+  { id: "s7", name: "LOL Sticker", icon: "😂", bgColor: "#55efc4", accent: "#00b894" },
+  { id: "s8", name: "Sparkle Sticker", icon: "✨", bgColor: "#dfe6e9", accent: "#b2bec3" },
+];
+
+const MOCK_UGC_FURNITURE = [
+  { id: "f1", name: "Cozy Chair", icon: "🪑", bgColor: "#dfe6e9", accent: "#636e72" },
+  { id: "f2", name: "Bookshelf", icon: "📚", bgColor: "#fab1a0", accent: "#d63031" },
+  { id: "f3", name: "Gaming Desk", icon: "🖥️", bgColor: "#74b9ff", accent: "#0984e3" },
+  { id: "f4", name: "Plant Pot", icon: "🪴", bgColor: "#55efc4", accent: "#00b894" },
+  { id: "f5", name: "Neon Sign", icon: "💡", bgColor: "#a29bfe", accent: "#6c5ce7" },
+  { id: "f6", name: "Trophy Case", icon: "🏆", bgColor: "#ffeaa7", accent: "#f0b232" },
+  { id: "f7", name: "Bean Bag", icon: "🫘", bgColor: "#fd79a8", accent: "#e84393" },
+  { id: "f8", name: "Aquarium", icon: "🐠", bgColor: "#81ecec", accent: "#00cec9" },
+];
+
+// ─── Shared Components ───
+
+function SectionCard({ title, subtitle, children, premium = false, premiumLabel = "Premium" }) {
+  return (
+    <div style={{
+      background: premium ? PREMIUM_BG : CARD,
+      borderRadius: 12,
+      border: `1px solid ${premium ? PREMIUM_BORDER : BORDER}`,
+      padding: 20,
+      position: "relative",
+      overflow: "hidden",
+    }}>
+      {premium && (
+        <div style={{
+          position: "absolute", top: 12, right: 12,
+          background: PREMIUM_GRADIENT, color: "#000",
+          fontSize: 9, fontWeight: 700, padding: "3px 10px",
+          borderRadius: 20, letterSpacing: 0.5, textTransform: "uppercase",
+        }}>{premiumLabel}</div>
+      )}
+      <div style={{ marginBottom: 14 }}>
+        <div style={{ fontSize: 15, fontWeight: 700, color: TEXT }}>{title}</div>
+        {subtitle && <div style={{ fontSize: 11, color: TEXT_MUTED, marginTop: 2 }}>{subtitle}</div>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function SliderControl({ label, value, onChange, min, max, step = 1, unit = "", helpText }) {
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+        <span style={{ fontSize: 12, color: TEXT, fontWeight: 500 }}>{label}</span>
+        <span style={{ fontSize: 12, fontWeight: 700, color: ACCENT, background: `${ACCENT}15`, padding: "2px 8px", borderRadius: 4 }}>
+          {value}{unit}
+        </span>
+      </div>
+      <input
+        type="range" min={min} max={max} step={step} value={value}
+        onChange={e => onChange(Number(e.target.value))}
+        style={{
+          width: "100%", height: 6, borderRadius: 3, appearance: "none",
+          background: `linear-gradient(to right, ${ACCENT} 0%, ${ACCENT} ${((value - min) / (max - min)) * 100}%, ${BORDER} ${((value - min) / (max - min)) * 100}%, ${BORDER} 100%)`,
+          outline: "none", cursor: "pointer",
+        }}
+      />
+      {helpText && <div style={{ fontSize: 10, color: TEXT_DIM, marginTop: 4 }}>{helpText}</div>}
+    </div>
+  );
+}
+
+function Toggle({ label, value, onChange, helpText, disabled = false }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", opacity: disabled ? 0.5 : 1 }}>
+      <div>
+        <div style={{ fontSize: 12, color: TEXT, fontWeight: 500 }}>{label}</div>
+        {helpText && <div style={{ fontSize: 10, color: TEXT_DIM, marginTop: 2 }}>{helpText}</div>}
+      </div>
+      <div
+        onClick={() => !disabled && onChange(!value)}
+        style={{ width: 40, height: 22, borderRadius: 11, background: value ? ACCENT : BORDER, cursor: disabled ? "not-allowed" : "pointer", position: "relative", transition: "background 0.2s ease" }}
+      >
+        <div style={{ width: 16, height: 16, borderRadius: "50%", background: "#fff", position: "absolute", top: 3, left: value ? 21 : 3, transition: "left 0.2s ease", boxShadow: "0 1px 3px rgba(0,0,0,0.3)" }} />
+      </div>
+    </div>
+  );
+}
+
+function NumberInput({ value, onChange, min = 0, max = 99999, width = 80, prefix = "", suffix = "" }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+      {prefix && <span style={{ fontSize: 11, color: TEXT_MUTED }}>{prefix}</span>}
+      <input
+        type="number" value={value} min={min} max={max}
+        onChange={e => onChange(Math.max(min, Math.min(max, parseInt(e.target.value) || min)))}
+        style={{
+          width, padding: "6px 10px", background: BG, border: `1px solid ${BORDER}`,
+          borderRadius: 6, color: TEXT, fontSize: 12, outline: "none", textAlign: "center",
+        }}
+      />
+      {suffix && <span style={{ fontSize: 11, color: TEXT_MUTED }}>{suffix}</span>}
+    </div>
+  );
+}
+
+function Dropdown({ value, onChange, options, placeholder = "Select...", width = "100%" }) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find(o => o.value === value);
+  return (
+    <div style={{ position: "relative", width }}>
+      <div
+        onClick={() => setOpen(!open)}
+        style={{
+          padding: "7px 10px", background: BG, border: `1px solid ${open ? ACCENT : BORDER}`,
+          borderRadius: 6, cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center",
+          fontSize: 12, color: selected ? TEXT : TEXT_DIM, transition: "border 0.15s",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          {selected?.icon && <span>{selected.icon}</span>}
+          {selected?.color && <div style={{ width: 10, height: 10, borderRadius: "50%", background: selected.color }} />}
+          {selected ? selected.label : placeholder}
+        </div>
+        <span style={{ fontSize: 10, color: TEXT_DIM }}>{open ? "▲" : "▼"}</span>
+      </div>
+      {open && (
+        <div style={{
+          position: "absolute", top: "100%", left: 0, right: 0, marginTop: 4,
+          background: CARD, border: `1px solid ${BORDER}`, borderRadius: 8,
+          zIndex: 100, maxHeight: 200, overflowY: "auto", boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
+        }}>
+          {options.map(o => (
+            <div
+              key={o.value}
+              onClick={() => { onChange(o.value); setOpen(false); }}
+              style={{
+                padding: "8px 12px", fontSize: 11, color: o.value === value ? ACCENT : TEXT,
+                cursor: "pointer", display: "flex", alignItems: "center", gap: 8,
+                background: o.value === value ? `${ACCENT}10` : "transparent",
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = `${ACCENT}10`}
+              onMouseLeave={e => e.currentTarget.style.background = o.value === value ? `${ACCENT}10` : "transparent"}
+            >
+              {o.icon && <span>{o.icon}</span>}
+              {o.color && <div style={{ width: 10, height: 10, borderRadius: "50%", background: o.color }} />}
+              {o.label}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Page Sections ───
+
+function XPInputsSection() {
+  const [textXP, setTextXP] = useState(20);
+  const [voiceXP, setVoiceXP] = useState(5);
+  const [reactionXP, setReactionXP] = useState(3);
+  const [mentionXP, setMentionXP] = useState(8);
+  const [cooldown, setCooldown] = useState(60);
+  const [dailyCap, setDailyCap] = useState(500);
+
+  return (
+    <SectionCard title="XP Inputs & Rates" subtitle="Control how much XP each activity awards and rate limits">
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+        <div>
+          <div style={{ fontSize: 11, color: TEXT_MUTED, fontWeight: 600, marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.8 }}>XP Per Action</div>
+          <SliderControl label="💬 Text Message" value={textXP} onChange={setTextXP} min={1} max={50} unit=" XP" />
+          <SliderControl label="🎙️ Voice (per min)" value={voiceXP} onChange={setVoiceXP} min={1} max={30} unit=" XP" />
+          <SliderControl label="👍 Reaction" value={reactionXP} onChange={setReactionXP} min={1} max={20} unit=" XP" />
+          <SliderControl label="📢 Mention received" value={mentionXP} onChange={setMentionXP} min={1} max={25} unit=" XP" />
+        </div>
+        <div>
+          <div style={{ fontSize: 11, color: TEXT_MUTED, fontWeight: 600, marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.8 }}>Rate Limits</div>
+          <SliderControl label="Message Cooldown" value={cooldown} onChange={setCooldown} min={10} max={300} step={10} unit="s" helpText="Time between XP-granting messages" />
+          <div style={{ marginBottom: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+              <span style={{ fontSize: 12, color: TEXT, fontWeight: 500 }}>Daily XP Cap</span>
+            </div>
+            <NumberInput value={dailyCap} onChange={setDailyCap} min={50} max={10000} width={100} suffix="XP / day" />
+            <div style={{ fontSize: 10, color: TEXT_DIM, marginTop: 4 }}>Flat daily maximum XP a player can earn</div>
+          </div>
+
+          {/* Estimated daily XP */}
+          <div style={{ padding: 12, background: `${ACCENT}10`, borderRadius: 8, border: `1px solid ${ACCENT}25` }}>
+            <div style={{ fontSize: 10, color: TEXT_MUTED, marginBottom: 6 }}>Estimated Daily XP (active user)</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: ACCENT }}>
+              {Math.min(dailyCap, Math.round(textXP * 40 + voiceXP * 30 + reactionXP * 10 + mentionXP * 5)).toLocaleString()} XP
+            </div>
+            <div style={{ fontSize: 9, color: TEXT_DIM, marginTop: 4 }}>Capped at {dailyCap.toLocaleString()} XP/day</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Level-based XP caps — paywalled */}
+      <div style={{ marginTop: 16, padding: 14, background: PREMIUM_BG, borderRadius: 10, border: `1px solid ${PREMIUM_BORDER}`, position: "relative" }}>
+        <div style={{ position: "absolute", top: 10, right: 10, background: PREMIUM_GRADIENT, color: "#000", fontSize: 8, fontWeight: 700, padding: "2px 8px", borderRadius: 12, textTransform: "uppercase" }}>Premium</div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: TEXT, marginBottom: 4 }}>Level-Based XP Caps</div>
+        <div style={{ fontSize: 10, color: TEXT_MUTED, marginBottom: 10 }}>Set different daily caps per level bracket for fine-tuned pacing</div>
+        <div style={{ opacity: 0.5, pointerEvents: "none" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+            {[{ range: "Lv 1–10", cap: "500" }, { range: "Lv 11–25", cap: "350" }, { range: "Lv 26–50", cap: "200" }].map((b, i) => (
+              <div key={i} style={{ padding: 8, background: BG, borderRadius: 6, border: `1px dashed ${GOLD}25` }}>
+                <div style={{ fontSize: 10, color: GOLD, fontWeight: 600 }}>{b.range}</div>
+                <div style={{ fontSize: 11, color: TEXT_DIM, marginTop: 2 }}>{b.cap} XP/day</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ marginTop: 10, textAlign: "center", padding: "7px 16px", background: PREMIUM_GRADIENT, borderRadius: 6, color: "#000", fontWeight: 700, fontSize: 11, cursor: "pointer" }}>
+          Upgrade to unlock Level-Based Caps
+        </div>
+      </div>
+    </SectionCard>
+  );
+}
+
+function XPCurveSection() {
+  const [curveType, setCurveType] = useState("medium");
+  const [maxLevel, setMaxLevel] = useState(50);
+
+  const curves = {
+    easy: { label: "Easy", desc: "Chill community, fast progression", color: GREEN, multiplier: 0.7 },
+    medium: { label: "Medium", desc: "Balanced progression (recommended)", color: ACCENT, multiplier: 1.0 },
+    hard: { label: "Hard", desc: "Competitive, slow burn", color: RED, multiplier: 1.5 },
+  };
+
+  const getXPForLevel = (level, mult) => Math.round(100 * Math.pow(level, 1.5) * mult);
+  const selectedCurve = curves[curveType];
+  const previewLevels = [1, 5, 10, 15, 20, 30, 40, 50].filter(l => l <= maxLevel);
+  const maxXP = getXPForLevel(Math.max(...previewLevels), selectedCurve.multiplier);
+
+  return (
+    <>
+      <SectionCard title="XP Curve & Level Cap" subtitle="Control how fast players progress through levels">
+        <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+          {Object.entries(curves).map(([key, curve]) => (
+            <button key={key} onClick={() => setCurveType(key)}
+              style={{
+                flex: 1, padding: "10px 12px", borderRadius: 8,
+                border: `2px solid ${curveType === key ? curve.color : BORDER}`,
+                background: curveType === key ? `${curve.color}12` : "transparent",
+                cursor: "pointer", textAlign: "left",
+              }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: curveType === key ? curve.color : TEXT }}>{curve.label}</div>
+              <div style={{ fontSize: 9, color: TEXT_DIM, marginTop: 2 }}>{curve.desc}</div>
+            </button>
+          ))}
+        </div>
+
+        <SliderControl label="Max Level Cap" value={maxLevel} onChange={setMaxLevel} min={10} max={100} step={5} helpText="How many levels the server pass goes to" />
+
+        <div style={{ fontSize: 11, color: TEXT_MUTED, fontWeight: 600, marginBottom: 8, marginTop: 8 }}>XP Required Preview ({selectedCurve.label} curve)</div>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 100, padding: "0 4px" }}>
+          {previewLevels.map(level => {
+            const xp = getXPForLevel(level, selectedCurve.multiplier);
+            const height = Math.max(8, (xp / maxXP) * 90);
+            return (
+              <div key={level} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                <div style={{ fontSize: 8, color: TEXT_DIM }}>{xp.toLocaleString()}</div>
+                <div style={{ width: "100%", height, borderRadius: 4, background: `linear-gradient(180deg, ${selectedCurve.color}, ${selectedCurve.color}60)`, transition: "height 0.4s ease" }} />
+                <div style={{ fontSize: 9, color: TEXT_MUTED, fontWeight: 600 }}>Lv.{level}</div>
+              </div>
+            );
+          })}
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Custom XP Curve Editor" subtitle="Fine-tune XP requirements per level range with full control" premium>
+        <div style={{ opacity: 0.5, pointerEvents: "none" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+            {[{ range: "Lv 1–10", xp: "100–800" }, { range: "Lv 11–25", xp: "900–4,500" }, { range: "Lv 26–50", xp: "5,000–25,000" }].map((seg, i) => (
+              <div key={i} style={{ padding: 10, background: BG, borderRadius: 8, border: `1px dashed ${GOLD}30` }}>
+                <div style={{ fontSize: 10, color: GOLD, fontWeight: 600 }}>{seg.range}</div>
+                <div style={{ fontSize: 9, color: TEXT_DIM, marginTop: 2 }}>{seg.xp} XP per level</div>
+                <div style={{ width: "100%", height: 4, background: BORDER, borderRadius: 2, marginTop: 6 }}>
+                  <div style={{ width: "60%", height: "100%", background: GOLD, borderRadius: 2 }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ marginTop: 12, textAlign: "center", padding: "8px 16px", background: PREMIUM_GRADIENT, borderRadius: 8, color: "#000", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
+          Upgrade to unlock Custom Curves
+        </div>
+      </SectionCard>
+    </>
+  );
+}
+
+function MilestoneRewardsSection() {
+  const rewardTypes = [
+    { key: "role", label: "Role", icon: "🏷️", color: GREEN },
+    { key: "currency", label: "Server Currency", icon: "🪙", color: GOLD },
+    { key: "sticker", label: "Sticker", icon: "🎨", color: ACCENT },
+    { key: "furniture", label: "Furniture", icon: "🛋️", color: PURPLE },
+    { key: "bonus_xp", label: "Bonus XP", icon: "⚡", color: CYAN },
+    { key: "pack", label: "Pack (Multi-Reward)", icon: "📦", color: RED, premium: true },
+  ];
+
+  const [milestones, setMilestones] = useState([
+    { level: 1, type: "currency", name: "25 Coins", roleId: null, currencyAmount: 25, ugcId: null, bonusXP: 0, packItems: [] },
+    { level: 2, type: "sticker", name: "Wave Sticker", roleId: null, currencyAmount: 0, ugcId: "s1", bonusXP: 0, packItems: [] },
+    { level: 3, type: "bonus_xp", name: "50 Bonus XP", roleId: null, currencyAmount: 0, ugcId: null, bonusXP: 50, packItems: [] },
+    { level: 4, type: "currency", name: "50 Coins", roleId: null, currencyAmount: 50, ugcId: null, bonusXP: 0, packItems: [] },
+    { level: 5, type: "role", name: "Active Member", roleId: "r2", currencyAmount: 0, ugcId: null, bonusXP: 0, packItems: [] },
+    { level: 6, type: "furniture", name: "Cozy Chair", roleId: null, currencyAmount: 0, ugcId: "f1", bonusXP: 0, packItems: [] },
+    { level: 7, type: "currency", name: "75 Coins", roleId: null, currencyAmount: 75, ugcId: null, bonusXP: 0, packItems: [] },
+    { level: 8, type: "sticker", name: "Fire Sticker", roleId: null, currencyAmount: 0, ugcId: "s2", bonusXP: 0, packItems: [] },
+    { level: 9, type: "bonus_xp", name: "100 Bonus XP", roleId: null, currencyAmount: 0, ugcId: null, bonusXP: 100, packItems: [] },
+    { level: 10, type: "role", name: "Elite", roleId: "r5", currencyAmount: 0, ugcId: null, bonusXP: 0, packItems: [] },
+  ]);
+
+  const [editingLevel, setEditingLevel] = useState(null);
+  const [viewRange, setViewRange] = useState([1, 15]);
+  const [addingAtLevel, setAddingAtLevel] = useState(null);
+
+  const milestoneMap = useMemo(() => {
+    const map = {};
+    milestones.forEach(m => { map[m.level] = m; });
+    return map;
+  }, [milestones]);
+
+  const updateMilestone = (level, updates) => {
+    setMilestones(prev => prev.map(m => m.level === level ? { ...m, ...updates } : m));
+  };
+
+  const removeMilestone = (level) => {
+    setMilestones(prev => prev.filter(m => m.level !== level));
+    setEditingLevel(null);
+  };
+
+  const addMilestone = (level, type) => {
+    const rt = rewardTypes.find(r => r.key === type);
+    const newM = {
+      level, type, name: `New ${rt.label}`,
+      roleId: null, currencyAmount: type === "currency" ? 100 : 0,
+      ugcId: null, bonusXP: type === "bonus_xp" ? 50 : 0, packItems: [],
+    };
+    setMilestones(prev => [...prev, newM].sort((a, b) => a.level - b.level));
+    setAddingAtLevel(null);
+    setEditingLevel(level);
+  };
+
+  const getTypeInfo = (type) => rewardTypes.find(r => r.key === type) || rewardTypes[0];
+
+  const displayLevels = [];
+  for (let i = viewRange[0]; i <= viewRange[1]; i++) displayLevels.push(i);
+
+  return (
+    <SectionCard title="Milestone Rewards" subtitle="Set rewards for every level — click any level to add or edit rewards">
+      {/* Level range navigation */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
+        <button
+          onClick={() => setViewRange([Math.max(1, viewRange[0] - 15), Math.max(15, viewRange[1] - 15)])}
+          disabled={viewRange[0] <= 1}
+          style={{ padding: "5px 10px", background: viewRange[0] <= 1 ? BORDER : ACCENT, border: "none", borderRadius: 6, color: "#fff", fontSize: 11, cursor: viewRange[0] <= 1 ? "default" : "pointer", opacity: viewRange[0] <= 1 ? 0.4 : 1 }}
+        >← Prev</button>
+        <div style={{ flex: 1, textAlign: "center", fontSize: 11, color: TEXT_MUTED }}>
+          Levels {viewRange[0]}–{viewRange[1]}
+        </div>
+        <button
+          onClick={() => setViewRange([viewRange[0] + 15, viewRange[1] + 15])}
+          style={{ padding: "5px 10px", background: ACCENT, border: "none", borderRadius: 6, color: "#fff", fontSize: 11, cursor: "pointer" }}
+        >Next →</button>
+      </div>
+
+      {/* Level grid — every single level */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6, marginBottom: 14 }}>
+        {displayLevels.map(level => {
+          const m = milestoneMap[level];
+          const isEditing = editingLevel === level;
+          const isAdding = addingAtLevel === level;
+          const typeInfo = m ? getTypeInfo(m.type) : null;
+
+          return (
+            <div
+              key={level}
+              onClick={() => {
+                if (m) {
+                  setEditingLevel(isEditing ? null : level);
+                  setAddingAtLevel(null);
+                } else {
+                  setAddingAtLevel(isAdding ? null : level);
+                  setEditingLevel(null);
+                }
+              }}
+              style={{
+                padding: "8px 4px",
+                background: isEditing || isAdding ? `${ACCENT}18` : m ? `${typeInfo.color}08` : BG,
+                borderRadius: 8,
+                border: `1px solid ${isEditing || isAdding ? ACCENT : m ? `${typeInfo.color}30` : BORDER}`,
+                textAlign: "center",
+                cursor: "pointer",
+                transition: "all 0.12s ease",
+                minHeight: 70,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 2,
+              }}
+            >
+              <div style={{ fontSize: 9, color: TEXT_DIM, fontWeight: 600 }}>Lv.{level}</div>
+              {m ? (
+                <>
+                  <div style={{ fontSize: 20 }}>{typeInfo.icon}</div>
+                  <div style={{ fontSize: 8, color: typeInfo.color, lineHeight: 1.2, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "0 2px" }}>
+                    {m.name}
+                  </div>
+                </>
+              ) : (
+                <div style={{ fontSize: 18, color: `${TEXT_DIM}60` }}>+</div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Add reward panel */}
+      {addingAtLevel !== null && (
+        <div style={{ padding: 14, background: BG, borderRadius: 10, border: `1px solid ${ACCENT}40`, marginBottom: 12 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: TEXT, marginBottom: 10 }}>
+            Add Reward at Level {addingAtLevel}
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {rewardTypes.map(rt => (
+              <button
+                key={rt.key}
+                onClick={(e) => { e.stopPropagation(); if (!rt.premium) addMilestone(addingAtLevel, rt.key); }}
+                style={{
+                  padding: "8px 12px", borderRadius: 8,
+                  border: `1px solid ${rt.premium ? GOLD : rt.color}40`,
+                  background: rt.premium ? PREMIUM_BG : `${rt.color}10`,
+                  color: rt.premium ? GOLD : rt.color,
+                  fontSize: 10, cursor: rt.premium ? "default" : "pointer",
+                  fontWeight: 600, display: "flex", alignItems: "center", gap: 6,
+                  opacity: rt.premium ? 0.7 : 1, position: "relative",
+                }}
+              >
+                {rt.icon} {rt.label}
+                {rt.premium && <span style={{ fontSize: 7, background: PREMIUM_GRADIENT, color: "#000", padding: "1px 5px", borderRadius: 3, fontWeight: 700 }}>PRO</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Edit reward panel */}
+      {editingLevel !== null && milestoneMap[editingLevel] && (() => {
+        const m = milestoneMap[editingLevel];
+        const typeInfo = getTypeInfo(m.type);
+
+        return (
+          <div style={{ padding: 14, background: BG, borderRadius: 10, border: `1px solid ${typeInfo.color}40`, marginBottom: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: TEXT }}>
+                <span style={{ fontSize: 18, marginRight: 8 }}>{typeInfo.icon}</span>
+                Level {editingLevel} — {typeInfo.label} Reward
+              </div>
+              <button
+                onClick={() => removeMilestone(editingLevel)}
+                style={{ fontSize: 10, color: RED, background: `${RED}15`, border: `1px solid ${RED}30`, padding: "4px 10px", borderRadius: 4, cursor: "pointer" }}
+              >Remove</button>
+            </div>
+
+            {/* Type switcher */}
+            <div style={{ fontSize: 10, color: TEXT_MUTED, marginBottom: 6 }}>Reward Type</div>
+            <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 14 }}>
+              {rewardTypes.filter(rt => !rt.premium).map(rt => (
+                <button
+                  key={rt.key}
+                  onClick={() => updateMilestone(editingLevel, { type: rt.key, name: `New ${rt.label}` })}
+                  style={{
+                    padding: "4px 10px", borderRadius: 6,
+                    border: `1px solid ${m.type === rt.key ? rt.color : BORDER}`,
+                    background: m.type === rt.key ? `${rt.color}15` : "transparent",
+                    color: m.type === rt.key ? rt.color : TEXT_MUTED,
+                    fontSize: 10, cursor: "pointer", display: "flex", alignItems: "center", gap: 4,
+                  }}
+                >{rt.icon} {rt.label}</button>
+              ))}
+            </div>
+
+            {/* Type-specific config */}
+            {m.type === "role" && (
+              <div>
+                <div style={{ fontSize: 10, color: TEXT_MUTED, marginBottom: 6 }}>Select Role to Award</div>
+                <Dropdown
+                  value={m.roleId}
+                  onChange={v => {
+                    const role = MOCK_ROLES.find(r => r.id === v);
+                    updateMilestone(editingLevel, { roleId: v, name: role ? role.name : m.name });
+                  }}
+                  options={MOCK_ROLES.map(r => ({ value: r.id, label: `@${r.name}`, color: r.color }))}
+                  placeholder="Choose a role..."
+                />
+                {m.roleId && (
+                  <div style={{ marginTop: 8, padding: 8, background: `${MOCK_ROLES.find(r => r.id === m.roleId)?.color}15`, borderRadius: 6, display: "flex", alignItems: "center", gap: 8 }}>
+                    <div style={{ width: 12, height: 12, borderRadius: "50%", background: MOCK_ROLES.find(r => r.id === m.roleId)?.color }} />
+                    <span style={{ fontSize: 11, color: MOCK_ROLES.find(r => r.id === m.roleId)?.color, fontWeight: 600 }}>@{MOCK_ROLES.find(r => r.id === m.roleId)?.name}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {m.type === "currency" && (
+              <div>
+                <div style={{ fontSize: 10, color: TEXT_MUTED, marginBottom: 6 }}>Currency Amount</div>
+                <NumberInput
+                  value={m.currencyAmount}
+                  onChange={v => updateMilestone(editingLevel, { currencyAmount: v, name: `${v} Coins` })}
+                  min={1} max={100000} width={120} suffix="coins"
+                />
+              </div>
+            )}
+
+            {m.type === "sticker" && (
+              <div>
+                <div style={{ fontSize: 10, color: TEXT_MUTED, marginBottom: 6 }}>Select Sticker from UGC Library</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+                  {MOCK_UGC_STICKERS.map(s => {
+                    const isSelected = m.ugcId === s.id;
+                    return (
+                      <div
+                        key={s.id}
+                        onClick={() => updateMilestone(editingLevel, { ugcId: s.id, name: s.name })}
+                        style={{
+                          cursor: "pointer",
+                          borderRadius: 10,
+                          border: `2px solid ${isSelected ? ACCENT : "transparent"}`,
+                          background: isSelected ? `${ACCENT}15` : BG,
+                          padding: 4,
+                          transition: "all 0.15s ease",
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        <div style={{
+                          width: "100%",
+                          aspectRatio: "1",
+                          borderRadius: 8,
+                          background: `radial-gradient(circle at 30% 30%, ${s.bgColor}, ${s.accent}40)`,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: 36,
+                          position: "relative",
+                          overflow: "hidden",
+                          boxShadow: isSelected ? `0 0 12px ${ACCENT}40` : "none",
+                        }}>
+                          {s.icon}
+                          {isSelected && (
+                            <div style={{
+                              position: "absolute", top: 4, right: 4,
+                              width: 16, height: 16, borderRadius: "50%",
+                              background: ACCENT, display: "flex",
+                              alignItems: "center", justifyContent: "center",
+                              fontSize: 9, color: "#fff", fontWeight: 700,
+                            }}>✓</div>
+                          )}
+                        </div>
+                        <div style={{
+                          fontSize: 9,
+                          color: isSelected ? TEXT : TEXT_MUTED,
+                          textAlign: "center",
+                          fontWeight: isSelected ? 600 : 400,
+                          lineHeight: 1.2,
+                          padding: "0 2px 2px",
+                        }}>{s.name}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {m.type === "furniture" && (
+              <div>
+                <div style={{ fontSize: 10, color: TEXT_MUTED, marginBottom: 6 }}>Select Furniture from UGC Library</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+                  {MOCK_UGC_FURNITURE.map(f => {
+                    const isSelected = m.ugcId === f.id;
+                    return (
+                      <div
+                        key={f.id}
+                        onClick={() => updateMilestone(editingLevel, { ugcId: f.id, name: f.name })}
+                        style={{
+                          cursor: "pointer",
+                          borderRadius: 10,
+                          border: `2px solid ${isSelected ? PURPLE : "transparent"}`,
+                          background: isSelected ? `${PURPLE}15` : BG,
+                          padding: 4,
+                          transition: "all 0.15s ease",
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        <div style={{
+                          width: "100%",
+                          aspectRatio: "1",
+                          borderRadius: 8,
+                          background: `radial-gradient(circle at 40% 35%, ${f.bgColor}, ${f.accent}30)`,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: 36,
+                          position: "relative",
+                          overflow: "hidden",
+                          boxShadow: isSelected ? `0 0 12px ${PURPLE}40` : "none",
+                        }}>
+                          {f.icon}
+                          {isSelected && (
+                            <div style={{
+                              position: "absolute", top: 4, right: 4,
+                              width: 16, height: 16, borderRadius: "50%",
+                              background: PURPLE, display: "flex",
+                              alignItems: "center", justifyContent: "center",
+                              fontSize: 9, color: "#fff", fontWeight: 700,
+                            }}>✓</div>
+                          )}
+                        </div>
+                        <div style={{
+                          fontSize: 9,
+                          color: isSelected ? TEXT : TEXT_MUTED,
+                          textAlign: "center",
+                          fontWeight: isSelected ? 600 : 400,
+                          lineHeight: 1.2,
+                          padding: "0 2px 2px",
+                        }}>{f.name}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {m.type === "bonus_xp" && (
+              <div>
+                <div style={{ fontSize: 10, color: TEXT_MUTED, marginBottom: 6 }}>Bonus XP Amount</div>
+                <NumberInput
+                  value={m.bonusXP}
+                  onChange={v => updateMilestone(editingLevel, { bonusXP: v, name: `${v} Bonus XP` })}
+                  min={10} max={10000} width={120} suffix="XP"
+                />
+              </div>
+            )}
+
+            {/* Reward name override */}
+            <div style={{ marginTop: 12 }}>
+              <div style={{ fontSize: 10, color: TEXT_MUTED, marginBottom: 6 }}>Display Name</div>
+              <input
+                type="text" value={m.name}
+                onChange={e => updateMilestone(editingLevel, { name: e.target.value })}
+                style={{ width: "100%", padding: "7px 10px", background: CARD, border: `1px solid ${BORDER}`, borderRadius: 6, color: TEXT, fontSize: 12, outline: "none" }}
+              />
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Pack premium callout */}
+      <div style={{ padding: 12, background: PREMIUM_BG, borderRadius: 8, border: `1px solid ${PREMIUM_BORDER}`, display: "flex", alignItems: "center", gap: 12 }}>
+        <span style={{ fontSize: 24 }}>📦</span>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: TEXT }}>Multi-Reward Packs</div>
+          <div style={{ fontSize: 9, color: TEXT_MUTED }}>Bundle multiple rewards into a single level milestone (e.g., role + coins + sticker at Level 10)</div>
+        </div>
+        <div style={{ background: PREMIUM_GRADIENT, color: "#000", padding: "5px 12px", borderRadius: 6, fontSize: 10, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>Upgrade</div>
+      </div>
+    </SectionCard>
+  );
+}
+
+function ChannelConfigSection() {
+  const [channels, setChannels] = useState([
+    { name: "# general", type: "text", enabled: true, multiplier: 1.0 },
+    { name: "# chat", type: "text", enabled: true, multiplier: 1.5 },
+    { name: "# memes", type: "text", enabled: true, multiplier: 0.5 },
+    { name: "# bot-commands", type: "text", enabled: false, multiplier: 0 },
+    { name: "# announcements", type: "text", enabled: false, multiplier: 0 },
+    { name: "🔊 voice-general", type: "voice", enabled: true, multiplier: 1.0 },
+    { name: "🔊 study-lounge", type: "voice", enabled: true, multiplier: 2.0 },
+  ]);
+
+  const [roleMultipliers, setRoleMultipliers] = useState([
+    { roleId: "r7", multiplier: 1.5 },
+    { roleId: "r8", multiplier: 2.0 },
+    { roleId: "r9", multiplier: 1.25 },
+  ]);
+
+  const [showAddRole, setShowAddRole] = useState(false);
+  const usedRoleIds = roleMultipliers.map(r => r.roleId);
+
+  return (
+    <SectionCard title="Channels & Role Multipliers" subtitle="Whitelist/blacklist channels, set multipliers, and configure role-based XP bonuses">
+
+      {/* Channel table */}
+      <div style={{ fontSize: 11, color: TEXT_MUTED, fontWeight: 600, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.8 }}>
+        Channel XP Settings
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: "1px", background: BORDER, borderRadius: 8, overflow: "hidden", marginBottom: 20 }}>
+        <div style={{ background: BG, padding: "8px 12px", fontSize: 10, color: TEXT_DIM, fontWeight: 600 }}>Channel</div>
+        <div style={{ background: BG, padding: "8px 12px", fontSize: 10, color: TEXT_DIM, fontWeight: 600, textAlign: "center", minWidth: 70 }}>XP Enabled</div>
+        <div style={{ background: BG, padding: "8px 12px", fontSize: 10, color: TEXT_DIM, fontWeight: 600, textAlign: "center", minWidth: 90 }}>Multiplier</div>
+        {channels.map((ch, i) => (
+          <div key={i} style={{ display: "contents" }}>
+            <div style={{ background: CARD, padding: "8px 12px", fontSize: 12, color: ch.enabled ? TEXT : TEXT_DIM, display: "flex", alignItems: "center" }}>{ch.name}</div>
+            <div style={{ background: CARD, padding: "4px 12px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div
+                onClick={() => { const u = [...channels]; u[i] = { ...u[i], enabled: !u[i].enabled }; setChannels(u); }}
+                style={{ width: 34, height: 18, borderRadius: 9, background: ch.enabled ? GREEN : BORDER, cursor: "pointer", position: "relative", transition: "background 0.2s" }}
+              ><div style={{ width: 14, height: 14, borderRadius: "50%", background: "#fff", position: "absolute", top: 2, left: ch.enabled ? 18 : 2, transition: "left 0.2s" }} /></div>
+            </div>
+            <div style={{ background: CARD, padding: "4px 12px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {ch.enabled ? (
+                <select
+                  value={ch.multiplier}
+                  onChange={e => { const u = [...channels]; u[i] = { ...u[i], multiplier: parseFloat(e.target.value) }; setChannels(u); }}
+                  style={{ background: BG, border: `1px solid ${BORDER}`, borderRadius: 4, color: ch.multiplier > 1 ? GREEN : ch.multiplier < 1 ? RED : TEXT, fontSize: 11, padding: "3px 6px", outline: "none", cursor: "pointer" }}
+                >
+                  {[0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0].map(v => <option key={v} value={v}>{v}x</option>)}
+                </select>
+              ) : <span style={{ fontSize: 10, color: TEXT_DIM }}>—</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Role multipliers */}
+      <div style={{ fontSize: 11, color: TEXT_MUTED, fontWeight: 600, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.8 }}>
+        Role XP Multipliers
+      </div>
+      <div style={{ fontSize: 10, color: TEXT_DIM, marginBottom: 10 }}>
+        Members with these roles earn bonus XP across all enabled channels
+      </div>
+
+      {roleMultipliers.map((rm, i) => {
+        const role = MOCK_ROLES.find(r => r.id === rm.roleId);
+        return (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", background: BG, borderRadius: 8, marginBottom: 6 }}>
+            <div style={{ width: 12, height: 12, borderRadius: "50%", background: role?.color || TEXT_DIM }} />
+            <div style={{ flex: 1, fontSize: 12, color: role?.color || TEXT, fontWeight: 500 }}>@{role?.name || "Unknown"}</div>
+            <select
+              value={rm.multiplier}
+              onChange={e => { const u = [...roleMultipliers]; u[i] = { ...u[i], multiplier: parseFloat(e.target.value) }; setRoleMultipliers(u); }}
+              style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 4, color: GREEN, fontSize: 11, padding: "4px 8px", outline: "none", cursor: "pointer" }}
+            >
+              {[1.0, 1.25, 1.5, 2.0, 2.5, 3.0].map(v => <option key={v} value={v}>{v}x</option>)}
+            </select>
+            <button
+              onClick={() => setRoleMultipliers(roleMultipliers.filter((_, j) => j !== i))}
+              style={{ fontSize: 10, color: RED, background: "transparent", border: "none", cursor: "pointer", padding: "4px" }}
+            >✕</button>
+          </div>
+        );
+      })}
+
+      {showAddRole ? (
+        <div style={{ padding: 10, background: BG, borderRadius: 8, border: `1px dashed ${ACCENT}40`, marginTop: 6 }}>
+          <div style={{ fontSize: 10, color: TEXT_MUTED, marginBottom: 6 }}>Select a role</div>
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+            {MOCK_ROLES.filter(r => !usedRoleIds.includes(r.id)).map(r => (
+              <button
+                key={r.id}
+                onClick={() => { setRoleMultipliers([...roleMultipliers, { roleId: r.id, multiplier: 1.5 }]); setShowAddRole(false); }}
+                style={{ padding: "5px 10px", borderRadius: 6, border: `1px solid ${r.color}40`, background: `${r.color}10`, color: r.color, fontSize: 10, cursor: "pointer", fontWeight: 500, display: "flex", alignItems: "center", gap: 4 }}
+              >
+                <div style={{ width: 8, height: 8, borderRadius: "50%", background: r.color }} />
+                @{r.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => setShowAddRole(true)}
+          style={{ width: "100%", padding: "8px", background: "transparent", border: `1px dashed ${BORDER}`, borderRadius: 8, color: TEXT_MUTED, fontSize: 11, cursor: "pointer", marginTop: 6 }}
+        >+ Add Role Multiplier</button>
+      )}
+    </SectionCard>
+  );
+}
+
+function PrestigeSection() {
+  const [prestigeEnabled, setPrestigeEnabled] = useState(false);
+  const [prestigeLevels, setPrestigeLevels] = useState(3);
+  const [xpMultPerPrestige, setXpMultPerPrestige] = useState(1.2);
+  const [keepRewards, setKeepRewards] = useState(true);
+  const prestigeIcons = ["⭐", "🌟", "💫", "✨", "🔥", "💎", "👑", "🏆", "🎖️", "🌈"];
+
+  return (
+    <SectionCard title="Prestige System" subtitle="Let players reset their level for prestige badges and bonuses" premium>
+      <Toggle label="Enable Prestige" value={prestigeEnabled} onChange={setPrestigeEnabled} helpText="Players can reset to Level 1 after hitting max level" />
+      {prestigeEnabled && (
+        <div style={{ marginTop: 12 }}>
+          <SliderControl label="Max Prestige Levels" value={prestigeLevels} onChange={setPrestigeLevels} min={1} max={10} helpText="How many times a player can prestige" />
+          <SliderControl label="XP Multiplier Per Prestige" value={xpMultPerPrestige} onChange={setXpMultPerPrestige} min={1.0} max={2.0} step={0.1} unit="x" helpText="Each prestige makes leveling slightly harder" />
+          <Toggle label="Keep Claimed Rewards" value={keepRewards} onChange={setKeepRewards} helpText="Players keep their earned items after prestige reset" />
+          <div style={{ marginTop: 12, padding: 12, background: BG, borderRadius: 8, border: `1px solid ${GOLD}20` }}>
+            <div style={{ fontSize: 10, color: TEXT_MUTED, marginBottom: 8 }}>Prestige Badge Preview</div>
+            <div style={{ display: "flex", gap: 8 }}>
+              {Array.from({ length: prestigeLevels }, (_, i) => (
+                <div key={i} style={{
+                  width: 40, height: 40, borderRadius: "50%",
+                  background: i === 0 ? `${GOLD}25` : BORDER,
+                  border: `2px solid ${i === 0 ? GOLD : BORDER}`,
+                  display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, position: "relative",
+                }}>
+                  {prestigeIcons[i]}
+                  <div style={{ position: "absolute", bottom: -6, fontSize: 8, color: i === 0 ? GOLD : TEXT_DIM, fontWeight: 700, background: BG, padding: "0 4px", borderRadius: 3 }}>P{i + 1}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ fontSize: 9, color: TEXT_DIM, marginTop: 12 }}>Prestige {prestigeLevels}: XP required is {(Math.pow(xpMultPerPrestige, prestigeLevels)).toFixed(1)}x base</div>
+          </div>
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+function TemplatesSection() {
+  const templates = [
+    { name: "Chill Community", desc: "Easy curve, few milestones, roles-focused. Great for hangout servers.", icon: "☕", color: GREEN, tags: ["Easy Curve", "10 Levels", "Role Rewards"] },
+    { name: "Competitive Hub", desc: "Hard curve, dense milestones, prestige-enabled. For grinders.", icon: "⚔️", color: RED, tags: ["Hard Curve", "50 Levels", "Prestige"] },
+    { name: "Creative Server", desc: "Medium curve, UGC-heavy rewards, sticker drops.", icon: "🎨", color: PURPLE, tags: ["Medium Curve", "30 Levels", "UGC Rewards"] },
+    { name: "Gaming Community", desc: "Balanced curve with voice XP boosted. Built for active voice users.", icon: "🎮", color: ACCENT, tags: ["Medium Curve", "40 Levels", "Voice Focus"] },
+  ];
+  const [selectedTemplate, setSelectedTemplate] = useState(null);
+
+  return (
+    <SectionCard title="Quick Start Templates" subtitle="One-click pass configurations for common server types">
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        {templates.map((t, i) => (
+          <div key={i} onClick={() => setSelectedTemplate(selectedTemplate === i ? null : i)}
+            style={{ padding: 14, background: selectedTemplate === i ? `${t.color}12` : BG, borderRadius: 10, border: `1px solid ${selectedTemplate === i ? t.color : BORDER}`, cursor: "pointer", transition: "all 0.15s ease" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+              <span style={{ fontSize: 22 }}>{t.icon}</span>
+              <div style={{ fontSize: 13, fontWeight: 700, color: TEXT }}>{t.name}</div>
+            </div>
+            <div style={{ fontSize: 10, color: TEXT_MUTED, lineHeight: 1.4, marginBottom: 8 }}>{t.desc}</div>
+            <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+              {t.tags.map((tag, j) => <span key={j} style={{ fontSize: 8, color: t.color, background: `${t.color}15`, padding: "2px 6px", borderRadius: 4, fontWeight: 600 }}>{tag}</span>)}
+            </div>
+            {selectedTemplate === i && (
+              <button style={{ marginTop: 10, width: "100%", padding: "8px", background: t.color, border: "none", borderRadius: 6, color: "#000", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
+                Apply Template
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </SectionCard>
+  );
+}
+
+// ─── Main Configurator ───
+
+function LevelingConfigurator() {
+  const [activeSection, setActiveSection] = useState("inputs");
+  const [saved, setSaved] = useState(false);
+
+  const sections = [
+    { key: "templates", icon: "📋", label: "Templates" },
+    { key: "inputs", icon: "⚡", label: "XP Inputs" },
+    { key: "curve", icon: "📈", label: "XP Curve" },
+    { key: "milestones", icon: "🎯", label: "Milestones" },
+    { key: "channels", icon: "💬", label: "Channels & Roles" },
+    { key: "prestige", icon: "⭐", label: "Prestige" },
+  ];
+
+  const handleSave = () => { setSaved(true); setTimeout(() => setSaved(false), 2000); };
+
+  return (
+    <div style={{ background: BG, minHeight: "100vh", fontFamily: "'Inter', -apple-system, sans-serif", color: TEXT, display: "flex" }}>
+      {/* Sidebar */}
+      <div style={{ width: 200, background: CARD, borderRight: `1px solid ${BORDER}`, padding: "20px 0", display: "flex", flexDirection: "column", position: "sticky", top: 0, height: "100vh" }}>
+        <div style={{ padding: "0 16px", marginBottom: 20 }}>
+          <div style={{ fontSize: 11, color: TEXT_DIM, fontWeight: 600, textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>Server Config</div>
+          <div style={{ fontSize: 16, fontWeight: 800, color: TEXT }}>Leveling 2.0</div>
+          <div style={{ fontSize: 10, color: TEXT_MUTED, marginTop: 2 }}>Local Pass Settings</div>
+        </div>
+
+        {sections.map(s => (
+          <button key={s.key} onClick={() => setActiveSection(s.key)}
+            style={{
+              display: "flex", alignItems: "center", gap: 10, padding: "9px 16px",
+              background: activeSection === s.key ? `${ACCENT}15` : "transparent",
+              border: "none", borderLeft: `3px solid ${activeSection === s.key ? ACCENT : "transparent"}`,
+              color: activeSection === s.key ? TEXT : TEXT_MUTED,
+              fontSize: 12, fontWeight: activeSection === s.key ? 600 : 400,
+              cursor: "pointer", textAlign: "left", transition: "all 0.1s ease", width: "100%",
+            }}>
+            <span style={{ fontSize: 14 }}>{s.icon}</span>
+            {s.label}
+            {s.key === "prestige" && <span style={{ fontSize: 7, background: PREMIUM_GRADIENT, color: "#000", padding: "1px 5px", borderRadius: 3, fontWeight: 700, marginLeft: "auto" }}>PRO</span>}
+          </button>
+        ))}
+
+        <div style={{ flex: 1 }} />
+        <div style={{ padding: "0 16px" }}>
+          <button onClick={handleSave}
+            style={{ width: "100%", padding: "10px", background: saved ? GREEN : ACCENT, border: "none", borderRadius: 8, color: saved ? "#000" : "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer", transition: "all 0.2s ease" }}>
+            {saved ? "✓ Saved!" : "Save Changes"}
+          </button>
+        </div>
+      </div>
+
+      {/* Main */}
+      <div style={{ flex: 1, padding: 24, maxWidth: 720, display: "flex", flexDirection: "column", gap: 16, overflowY: "auto" }}>
+        {activeSection === "templates" && <TemplatesSection />}
+        {activeSection === "inputs" && <XPInputsSection />}
+        {activeSection === "curve" && <XPCurveSection />}
+        {activeSection === "milestones" && <MilestoneRewardsSection />}
+        {activeSection === "channels" && <ChannelConfigSection />}
+        {activeSection === "prestige" && <PrestigeSection />}
+      </div>
+    </div>
+  );
+}
+
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(React.createElement(LevelingConfigurator));
+</script>
+</body>
+</html>

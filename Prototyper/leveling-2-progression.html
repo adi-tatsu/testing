@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leveling 2.0 — Player Progression View</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { overflow-x: hidden; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #383a40; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #4a4d55; }
+input[type="range"] { -webkit-appearance: none; appearance: none; }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #5865f2; cursor: pointer; border: 2px solid #fff;
+  margin-top: -4px;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #5865f2; cursor: pointer; border: 2px solid #fff;
+}
+select { -webkit-appearance: none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo } = React;
+
+
+const DISCORD_BG = "#1e1f22";
+const DISCORD_CARD = "#2b2d31";
+const DISCORD_LIGHTER = "#383a40";
+const DISCORD_TEXT = "#dbdee1";
+const DISCORD_MUTED = "#949ba4";
+const DISCORD_BLURPLE = "#5865f2";
+const DISCORD_GREEN = "#57f287";
+const DISCORD_GOLD = "#f0b232";
+const DISCORD_PURPLE = "#9b59b6";
+
+const RARITY_COLORS = {
+  common: { bg: "#4a4d55", border: "#6b6e76", glow: "transparent" },
+  uncommon: { bg: "#1a3a2a", border: "#57f287", glow: "rgba(87,242,135,0.3)" },
+  rare: { bg: "#1a2a4a", border: "#5865f2", glow: "rgba(88,101,242,0.3)" },
+  epic: { bg: "#2a1a4a", border: "#9b59b6", glow: "rgba(155,89,182,0.3)" },
+  legendary: { bg: "#3a2a1a", border: "#f0b232", glow: "rgba(240,178,50,0.4)" },
+};
+
+// Mock data for server (local) battlepass
+const SERVER_REWARDS = [
+  { level: 1, name: "Welcome Sticker", type: "Sticker", icon: "🎨", rarity: "common", claimed: true },
+  { level: 2, name: "50 Server Coins", type: "Currency", icon: "🪙", rarity: "common", claimed: true },
+  { level: 3, name: "Basic Frame", type: "Cosmetic", icon: "🖼️", rarity: "common", claimed: true },
+  { level: 4, name: "Chat Badge", type: "Cosmetic", icon: "💬", rarity: "uncommon", claimed: true },
+  { level: 5, name: "Member Role", type: "Role", icon: "🏷️", rarity: "uncommon", claimed: true, roleName: "Active Member", roleColor: "#57f287" },
+  { level: 6, name: "100 Server Coins", type: "Currency", icon: "🪙", rarity: "common", claimed: true },
+  { level: 7, name: "Rare Sticker Pack", type: "Sticker", icon: "✨", rarity: "rare", claimed: false },
+  { level: 8, name: "Server Banner", type: "Cosmetic", icon: "🏳️", rarity: "rare", claimed: false },
+  { level: 9, name: "250 Server Coins", type: "Currency", icon: "🪙", rarity: "uncommon", claimed: false },
+  { level: 10, name: "Elite Role", type: "Role", icon: "👑", rarity: "epic", claimed: false, roleName: "Elite", roleColor: "#9b59b6" },
+  { level: 11, name: "Custom Furniture", type: "Furniture", icon: "🛋️", rarity: "epic", claimed: false },
+  { level: 12, name: "500 Server Coins", type: "Currency", icon: "🪙", rarity: "rare", claimed: false },
+  { level: 13, name: "Legendary Sticker", type: "Sticker", icon: "⭐", rarity: "legendary", claimed: false },
+  { level: 14, name: "Server Pet Skin", type: "Cosmetic", icon: "🐾", rarity: "legendary", claimed: false },
+  { level: 15, name: "Champion Role", type: "Role", icon: "🏆", rarity: "legendary", claimed: false, roleName: "Champion", roleColor: "#f0b232" },
+];
+
+// Mock data for global battlepass
+const GLOBAL_REWARDS = [
+  { level: 1, name: "5 Gold", type: "Gold", icon: "💰", rarity: "common", claimed: true },
+  { level: 2, name: "Basic Pack", type: "Pack", icon: "📦", rarity: "common", claimed: true },
+  { level: 3, name: "Global Frame", type: "Cosmetic", icon: "🖼️", rarity: "common", claimed: true },
+  { level: 4, name: "10 Gold", type: "Gold", icon: "💰", rarity: "common", claimed: true },
+  { level: 5, name: "Rare Pack", type: "Pack", icon: "📦", rarity: "uncommon", claimed: true },
+  { level: 6, name: "Travel Badge", type: "Cosmetic", icon: "🌍", rarity: "uncommon", claimed: true },
+  { level: 7, name: "25 Gold", type: "Gold", icon: "💰", rarity: "uncommon", claimed: false },
+  { level: 8, name: "Epic Pack", type: "Pack", icon: "📦", rarity: "rare", claimed: false },
+  { level: 9, name: "Global Furniture", type: "Furniture", icon: "🪑", rarity: "rare", claimed: false },
+  { level: 10, name: "50 Gold", type: "Gold", icon: "💰", rarity: "rare", claimed: false },
+  { level: 11, name: "Legendary Pack", type: "Pack", icon: "📦", rarity: "epic", claimed: false },
+  { level: 12, name: "Global Cosmetic", type: "Cosmetic", icon: "✨", rarity: "epic", claimed: false },
+  { level: 13, name: "100 Gold", type: "Gold", icon: "💰", rarity: "epic", claimed: false },
+  { level: 14, name: "Mythic Pack", type: "Pack", icon: "📦", rarity: "legendary", claimed: false },
+  { level: 15, name: "Prestige Token", type: "Special", icon: "🌟", rarity: "legendary", claimed: false },
+];
+
+const PLAYER = {
+  name: "Tatsu Player",
+  avatar: "🧙",
+  serverName: "Pixel Cafe ☕",
+  serverLevel: 6,
+  serverXP: 3420,
+  serverXPNext: 5000,
+  globalLevel: 6,
+  globalXP: 12850,
+  globalXPNext: 18000,
+  serverRank: "#12",
+  globalRank: "#4,521",
+};
+
+function RewardTile({ reward, isActive, onClick, animate }) {
+  const colors = RARITY_COLORS[reward.rarity];
+  const [hovered, setHovered] = useState(false);
+  const [pulsePhase, setPulsePhase] = useState(0);
+
+  useEffect(() => {
+    if (isActive && !reward.claimed) {
+      const interval = setInterval(() => setPulsePhase(p => (p + 1) % 360), 50);
+      return () => clearInterval(interval);
+    }
+  }, [isActive, reward.claimed]);
+
+  const glowIntensity = isActive && !reward.claimed
+    ? 0.4 + Math.sin(pulsePhase * Math.PI / 180) * 0.3
+    : 0;
+
+  return (
+    <div
+      onClick={onClick}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 4,
+        cursor: "pointer",
+        transition: "transform 0.2s ease",
+        transform: hovered ? "scale(1.12) translateY(-4px)" : "scale(1)",
+        minWidth: 72,
+        position: "relative",
+      }}
+    >
+      {/* Level number */}
+      <div style={{
+        fontSize: 10,
+        color: isActive ? colors.border : reward.claimed ? DISCORD_GREEN : DISCORD_MUTED,
+        fontWeight: isActive ? 700 : 500,
+        letterSpacing: 0.5,
+      }}>
+        Lv.{reward.level}
+      </div>
+
+      {/* Reward icon box */}
+      <div style={{
+        width: 56,
+        height: 56,
+        borderRadius: 12,
+        background: reward.claimed
+          ? `${colors.bg}88`
+          : colors.bg,
+        border: `2px solid ${reward.claimed ? `${colors.border}66` : colors.border}`,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: 26,
+        position: "relative",
+        boxShadow: isActive && !reward.claimed
+          ? `0 0 ${12 + glowIntensity * 8}px ${colors.glow}, 0 0 ${20 + glowIntensity * 12}px ${colors.glow}`
+          : hovered && !reward.claimed
+            ? `0 0 8px ${colors.glow}`
+            : "none",
+        opacity: reward.claimed ? 0.55 : 1,
+        transition: "box-shadow 0.3s ease, opacity 0.3s ease",
+      }}>
+        {reward.icon}
+        {reward.claimed && (
+          <div style={{
+            position: "absolute",
+            top: -4,
+            right: -4,
+            width: 18,
+            height: 18,
+            borderRadius: "50%",
+            background: DISCORD_GREEN,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 10,
+            color: "#000",
+            fontWeight: 700,
+          }}>✓</div>
+        )}
+      </div>
+
+      {/* Reward name */}
+      <div style={{
+        fontSize: 9,
+        color: reward.claimed ? DISCORD_MUTED : DISCORD_TEXT,
+        textAlign: "center",
+        maxWidth: 72,
+        lineHeight: 1.2,
+        fontWeight: isActive ? 600 : 400,
+      }}>
+        {reward.name}
+      </div>
+
+      {/* Type badge */}
+      <div style={{
+        fontSize: 8,
+        color: colors.border,
+        background: `${colors.border}18`,
+        padding: "1px 6px",
+        borderRadius: 4,
+        fontWeight: 500,
+      }}>
+        {reward.type}
+      </div>
+
+      {/* Role preview */}
+      {reward.roleName && (
+        <div style={{
+          fontSize: 8,
+          color: reward.roleColor,
+          background: `${reward.roleColor}20`,
+          padding: "1px 6px",
+          borderRadius: 4,
+          border: `1px solid ${reward.roleColor}40`,
+        }}>
+          @{reward.roleName}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProgressBar({ current, max, color, height = 10, showLabel = true, animate = false }) {
+  const [displayPercent, setDisplayPercent] = useState(0);
+  const targetPercent = Math.min((current / max) * 100, 100);
+
+  useEffect(() => {
+    if (animate) {
+      let frame;
+      const start = performance.now();
+      const duration = 1200;
+      const tick = (now) => {
+        const t = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        setDisplayPercent(eased * targetPercent);
+        if (t < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+      return () => cancelAnimationFrame(frame);
+    } else {
+      setDisplayPercent(targetPercent);
+    }
+  }, [targetPercent, animate]);
+
+  return (
+    <div style={{ width: "100%", position: "relative" }}>
+      <div style={{
+        width: "100%",
+        height,
+        borderRadius: height / 2,
+        background: DISCORD_LIGHTER,
+        overflow: "hidden",
+        position: "relative",
+      }}>
+        <div style={{
+          width: `${displayPercent}%`,
+          height: "100%",
+          borderRadius: height / 2,
+          background: `linear-gradient(90deg, ${color}, ${color}cc)`,
+          transition: animate ? "none" : "width 0.5s ease",
+          position: "relative",
+          overflow: "hidden",
+        }}>
+          {/* Shimmer effect */}
+          <div style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: "40%",
+            background: "linear-gradient(180deg, rgba(255,255,255,0.2), transparent)",
+            borderRadius: height / 2,
+          }} />
+        </div>
+      </div>
+      {showLabel && (
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          marginTop: 4,
+          fontSize: 11,
+          color: DISCORD_MUTED,
+        }}>
+          <span>{current.toLocaleString()} XP</span>
+          <span>{max.toLocaleString()} XP</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TrackSection({ title, color, icon, rewards, level, xp, xpNext, rank, animate }) {
+  const scrollRef = useRef(null);
+  const [selectedReward, setSelectedReward] = useState(null);
+  const [showTooltip, setShowTooltip] = useState(false);
+
+  // Auto-scroll to current level on mount
+  useEffect(() => {
+    if (scrollRef.current) {
+      const currentLevelIndex = level - 1;
+      const scrollTarget = Math.max(0, currentLevelIndex * 88 - 120);
+      scrollRef.current.scrollTo({ left: scrollTarget, behavior: "smooth" });
+    }
+  }, [level]);
+
+  const nextReward = rewards.find(r => r.level === level + 1);
+
+  return (
+    <div style={{
+      background: DISCORD_CARD,
+      borderRadius: 12,
+      padding: 16,
+      border: `1px solid ${DISCORD_LIGHTER}`,
+    }}>
+      {/* Track Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{
+            width: 36,
+            height: 36,
+            borderRadius: 10,
+            background: `${color}20`,
+            border: `2px solid ${color}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 18,
+          }}>
+            {icon}
+          </div>
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: DISCORD_TEXT }}>{title}</div>
+            <div style={{ fontSize: 11, color: DISCORD_MUTED }}>Rank {rank}</div>
+          </div>
+        </div>
+
+        {/* Current Level Badge */}
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+        }}>
+          {/* Current Level */}
+          <div style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            padding: "4px 14px",
+            background: `${color}15`,
+            borderRadius: 8,
+            border: `1px solid ${color}40`,
+          }}>
+            <div style={{ fontSize: 9, color: DISCORD_MUTED, textTransform: "uppercase", letterSpacing: 1 }}>Current</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color }}>
+              {level}
+            </div>
+          </div>
+
+          {/* Arrow */}
+          <div style={{ fontSize: 18, color: DISCORD_MUTED }}>→</div>
+
+          {/* Next Level */}
+          <div style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            padding: "4px 14px",
+            background: `${color}08`,
+            borderRadius: 8,
+            border: `1px dashed ${color}30`,
+          }}>
+            <div style={{ fontSize: 9, color: DISCORD_MUTED, textTransform: "uppercase", letterSpacing: 1 }}>Next</div>
+            <div style={{ fontSize: 22, fontWeight: 800, color: `${color}80` }}>
+              {level + 1}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* XP Progress */}
+      <ProgressBar current={xp} max={xpNext} color={color} height={12} animate={animate} />
+
+      {/* Next reward preview */}
+      {nextReward && (
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          marginTop: 8,
+          padding: "6px 10px",
+          background: `${RARITY_COLORS[nextReward.rarity].border}10`,
+          borderRadius: 8,
+          border: `1px solid ${RARITY_COLORS[nextReward.rarity].border}30`,
+        }}>
+          <span style={{ fontSize: 16 }}>{nextReward.icon}</span>
+          <div>
+            <div style={{ fontSize: 11, color: DISCORD_TEXT, fontWeight: 600 }}>Next: {nextReward.name}</div>
+            <div style={{ fontSize: 9, color: DISCORD_MUTED }}>{(xpNext - xp).toLocaleString()} XP to unlock</div>
+          </div>
+        </div>
+      )}
+
+      {/* Battlepass Track (Scrollable) */}
+      <div style={{ marginTop: 14, position: "relative" }}>
+        {/* Track connector line */}
+        <div
+          ref={scrollRef}
+          style={{
+            display: "flex",
+            gap: 12,
+            overflowX: "auto",
+            paddingBottom: 8,
+            paddingTop: 4,
+            scrollbarWidth: "thin",
+            scrollbarColor: `${DISCORD_LIGHTER} transparent`,
+            position: "relative",
+          }}
+        >
+          {rewards.map((reward, i) => {
+            const isCurrentLevel = reward.level === level;
+            const isNextLevel = reward.level === level + 1;
+            return (
+              <div key={i} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center" }}>
+                {/* Connection line */}
+                {i < rewards.length - 1 && (
+                  <div style={{
+                    position: "absolute",
+                    top: 46,
+                    left: "60%",
+                    width: "calc(100% - 8px)",
+                    height: 2,
+                    background: reward.claimed ? `${color}60` : DISCORD_LIGHTER,
+                    zIndex: 0,
+                  }} />
+                )}
+                {/* Current level indicator */}
+                {isCurrentLevel && (
+                  <div style={{
+                    position: "absolute",
+                    top: -8,
+                    left: "50%",
+                    transform: "translateX(-50%)",
+                    fontSize: 8,
+                    color,
+                    fontWeight: 700,
+                    background: `${color}20`,
+                    padding: "1px 6px",
+                    borderRadius: 4,
+                    border: `1px solid ${color}`,
+                    whiteSpace: "nowrap",
+                    zIndex: 2,
+                  }}>
+                    YOU ARE HERE
+                  </div>
+                )}
+                <div style={{ position: "relative", zIndex: 1, marginTop: isCurrentLevel ? 8 : 0 }}>
+                  <RewardTile
+                    reward={reward}
+                    isActive={isCurrentLevel || isNextLevel}
+                    animate={animate}
+                    onClick={() => {
+                      setSelectedReward(reward);
+                      setShowTooltip(true);
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Reward Detail Tooltip */}
+      {showTooltip && selectedReward && (
+        <div style={{
+          marginTop: 8,
+          padding: 12,
+          background: DISCORD_BG,
+          borderRadius: 8,
+          border: `1px solid ${RARITY_COLORS[selectedReward.rarity].border}40`,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ fontSize: 28 }}>{selectedReward.icon}</span>
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: RARITY_COLORS[selectedReward.rarity].border }}>
+                {selectedReward.name}
+              </div>
+              <div style={{ fontSize: 10, color: DISCORD_MUTED }}>
+                {selectedReward.type} · Level {selectedReward.level} · {selectedReward.rarity.charAt(0).toUpperCase() + selectedReward.rarity.slice(1)}
+              </div>
+              {selectedReward.roleName && (
+                <div style={{ fontSize: 10, color: selectedReward.roleColor, marginTop: 2 }}>
+                  Grants role: @{selectedReward.roleName}
+                </div>
+              )}
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            {selectedReward.claimed ? (
+              <div style={{ fontSize: 11, color: DISCORD_GREEN, fontWeight: 600, padding: "4px 12px", background: `${DISCORD_GREEN}15`, borderRadius: 6 }}>
+                ✓ Claimed
+              </div>
+            ) : selectedReward.level <= level ? (
+              <button
+                style={{
+                  fontSize: 11,
+                  color: "#fff",
+                  fontWeight: 600,
+                  padding: "6px 16px",
+                  background: DISCORD_BLURPLE,
+                  borderRadius: 6,
+                  border: "none",
+                  cursor: "pointer",
+                }}
+              >
+                Claim
+              </button>
+            ) : (
+              <div style={{ fontSize: 11, color: DISCORD_MUTED, padding: "4px 12px", background: `${DISCORD_LIGHTER}`, borderRadius: 6 }}>
+                🔒 Level {selectedReward.level}
+              </div>
+            )}
+            <button
+              onClick={() => setShowTooltip(false)}
+              style={{
+                fontSize: 11,
+                color: DISCORD_MUTED,
+                padding: "4px 8px",
+                background: "transparent",
+                borderRadius: 6,
+                border: `1px solid ${DISCORD_LIGHTER}`,
+                cursor: "pointer",
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LevelingProgression() {
+  const [activeTab, setActiveTab] = useState("both");
+  const [animate, setAnimate] = useState(false);
+
+  useEffect(() => {
+    setTimeout(() => setAnimate(true), 300);
+  }, []);
+
+  return (
+    <div style={{
+      background: DISCORD_BG,
+      minHeight: "100vh",
+      fontFamily: "'gg sans', 'Noto Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+      color: DISCORD_TEXT,
+      padding: 20,
+      display: "flex",
+      justifyContent: "center",
+    }}>
+      <div style={{ maxWidth: 680, width: "100%" }}>
+        {/* Header */}
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 14,
+          marginBottom: 20,
+        }}>
+          <div style={{
+            width: 52,
+            height: 52,
+            borderRadius: "50%",
+            background: `linear-gradient(135deg, ${DISCORD_BLURPLE}, ${DISCORD_PURPLE})`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 28,
+            border: `3px solid ${DISCORD_GOLD}`,
+          }}>
+            {PLAYER.avatar}
+          </div>
+          <div>
+            <div style={{ fontSize: 18, fontWeight: 700, color: DISCORD_TEXT }}>{PLAYER.name}</div>
+            <div style={{ fontSize: 12, color: DISCORD_MUTED }}>
+              {PLAYER.serverName} · /progression
+            </div>
+          </div>
+        </div>
+
+        {/* Tab Switcher */}
+        <div style={{
+          display: "flex",
+          gap: 4,
+          marginBottom: 16,
+          background: DISCORD_CARD,
+          padding: 4,
+          borderRadius: 10,
+        }}>
+          {[
+            { key: "both", label: "Both Tracks" },
+            { key: "server", label: "🏠 Server" },
+            { key: "global", label: "🌍 Global" },
+          ].map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              style={{
+                flex: 1,
+                padding: "8px 12px",
+                borderRadius: 8,
+                border: "none",
+                background: activeTab === tab.key ? DISCORD_LIGHTER : "transparent",
+                color: activeTab === tab.key ? DISCORD_TEXT : DISCORD_MUTED,
+                fontSize: 12,
+                fontWeight: activeTab === tab.key ? 600 : 400,
+                cursor: "pointer",
+                transition: "all 0.2s ease",
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Tracks */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {(activeTab === "both" || activeTab === "server") && (
+            <TrackSection
+              title={`${PLAYER.serverName} — Server Pass`}
+              color={DISCORD_GREEN}
+              icon="🏠"
+              rewards={SERVER_REWARDS}
+              level={PLAYER.serverLevel}
+              xp={PLAYER.serverXP}
+              xpNext={PLAYER.serverXPNext}
+              rank={PLAYER.serverRank}
+              animate={animate}
+            />
+          )}
+
+          {(activeTab === "both" || activeTab === "global") && (
+            <TrackSection
+              title="Global Progression"
+              color={DISCORD_GOLD}
+              icon="🌍"
+              rewards={GLOBAL_REWARDS}
+              level={PLAYER.globalLevel}
+              xp={PLAYER.globalXP}
+              xpNext={PLAYER.globalXPNext}
+              rank={PLAYER.globalRank}
+              animate={animate}
+            />
+          )}
+        </div>
+
+        {/* Activity inputs footer */}
+        <div style={{
+          marginTop: 16,
+          padding: 12,
+          background: DISCORD_CARD,
+          borderRadius: 10,
+          border: `1px solid ${DISCORD_LIGHTER}`,
+        }}>
+          <div style={{ fontSize: 11, color: DISCORD_MUTED, marginBottom: 8, fontWeight: 600, textTransform: "uppercase", letterSpacing: 1 }}>
+            Earning XP From
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {[
+              { icon: "💬", label: "Text Chat", value: "+15-25 XP/msg" },
+              { icon: "🎙️", label: "Voice Chat", value: "+5 XP/min" },
+              { icon: "👍", label: "Reactions", value: "+3 XP each" },
+              { icon: "📢", label: "Mentions", value: "+8 XP each" },
+            ].map((input, i) => (
+              <div key={i} style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "4px 10px",
+                background: DISCORD_BG,
+                borderRadius: 6,
+                fontSize: 10,
+              }}>
+                <span>{input.icon}</span>
+                <span style={{ color: DISCORD_TEXT, fontWeight: 500 }}>{input.label}</span>
+                <span style={{ color: DISCORD_GREEN, fontWeight: 600 }}>{input.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Footer hint */}
+        <div style={{
+          textAlign: "center",
+          marginTop: 12,
+          fontSize: 10,
+          color: DISCORD_MUTED,
+        }}>
+          Click any reward to see details · Scroll to explore the full pass
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(React.createElement(LevelingProgression));
+</script>
+</body>
+</html>

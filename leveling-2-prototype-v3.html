@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leveling 2.0 — Tatsu × Trailbound</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════
+   TRAILBOUND BRAND TOKENS
+   From: trailbound-brand-guideline.md
+   ════════════════════════════════════════ */
+:root {
+  /* Primary */
+  --orange:         #E07324;
+  --orange-dark:    #B04F15;
+  --navy:           #2D4178;
+  --dark:           #212C3C;
+
+  /* Secondary */
+  --sky-blue:       #DFF0FF;
+  --cream:          #FFF7E6;
+  --community-blue: #4A6CF7;
+  --earth-tan:      #EAD1B8;
+  --forest-green:   #39A75F;
+
+  /* Extended */
+  --brown:          #6C5548;
+  --earth-2:        #EAD1B8;
+  --earth-3:        #CEA98E;
+  --gray-4:         #C8CBD9;
+  --gray-5:         #4C6279;
+
+  /* Track accents */
+  --server:         #E07324;
+  --global:         #4A6CF7;
+
+  /* Radii */
+  --radius-card:    16px;
+  --radius-btn:     12px;
+  --radius-pill:    999px;
+
+  /* Easing */
+  --ease-cozy:      cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ════════════════════════════════════════
+   BODY — Illustrated watercolor bg
+   "Full-bleed illustrated backgrounds"
+   ════════════════════════════════════════ */
+body {
+  font-family: 'Nunito', sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--dark);
+  min-height: 100vh;
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse at 15% 10%, rgba(150,190,230,0.85) 0%, transparent 50%),
+    radial-gradient(ellipse at 85% 5%, rgba(180,160,220,0.7) 0%, transparent 45%),
+    radial-gradient(ellipse at 50% 40%, rgba(220,200,170,0.6) 0%, transparent 50%),
+    radial-gradient(ellipse at 10% 80%, rgba(200,170,200,0.6) 0%, transparent 45%),
+    radial-gradient(ellipse at 90% 70%, rgba(234,209,184,0.75) 0%, transparent 40%),
+    radial-gradient(ellipse at 50% 90%, rgba(220,200,180,0.8) 0%, transparent 50%),
+    linear-gradient(170deg, #a8c8e8 0%, #c8b8d8 25%, #dcc8c0 50%, #ead1b8 75%, #e0c8b0 100%);
+  background-attachment: fixed;
+}
+
+/* Soft cloud / bokeh layer */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(100px 80px at 12% 18%, rgba(255,255,255,0.35) 0%, transparent 100%),
+    radial-gradient(120px 100px at 78% 8%, rgba(255,255,255,0.25) 0%, transparent 100%),
+    radial-gradient(80px 60px at 45% 65%, rgba(255,247,230,0.3) 0%, transparent 100%),
+    radial-gradient(140px 110px at 8% 75%, rgba(255,240,220,0.25) 0%, transparent 100%),
+    radial-gradient(100px 90px at 88% 55%, rgba(223,240,255,0.2) 0%, transparent 100%),
+    radial-gradient(160px 120px at 55% 30%, rgba(255,255,255,0.2) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app { position: relative; z-index: 1; }
+
+/* ════════════════════════════════════════
+   TOP NAV — Transparent, floating
+   "No background blur or borders"
+   ════════════════════════════════════════ */
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: transparent;
+}
+
+.nav-logo {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+
+.nav-logo span { color: var(--orange); }
+
+.nav-tabs {
+  display: flex;
+  gap: 4px;
+  background: rgba(255,255,255,0.2);
+  backdrop-filter: blur(8px);
+  border-radius: var(--radius-pill);
+  padding: 4px;
+}
+
+.nav-tab {
+  padding: 6px 20px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  color: rgba(255,255,255,0.7);
+  transition: all 300ms var(--ease-cozy);
+  border: none;
+  background: none;
+  font-family: 'Nunito', sans-serif;
+}
+
+.nav-tab:hover { color: #fff; }
+
+.nav-tab.active {
+  background: #fff;
+  color: var(--dark);
+}
+
+.nav-tab.active.server { color: var(--orange); }
+.nav-tab.active.global { color: var(--community-blue); }
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--orange), #f5a040);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: #fff;
+  border: 2px solid rgba(255,255,255,0.4);
+}
+
+.xp-pill {
+  background: rgba(255,255,255,0.2);
+  backdrop-filter: blur(8px);
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+
+.xp-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* ════════════════════════════════════════
+   PAGE TITLE — Signature stroke text
+   "White fill + navy stroke"
+   ════════════════════════════════════════ */
+.page-title-wrap {
+  text-align: center;
+  padding: 24px 0 16px;
+}
+
+.page-title {
+  font-size: 32px;
+  font-weight: 800;
+  color: #FFFFFF;
+  -webkit-text-stroke: 4px var(--navy);
+  paint-order: stroke fill;
+  letter-spacing: -0.44px;
+  display: inline-block;
+}
+
+/* ════════════════════════════════════════
+   MAIN CONTENT CARD
+   "Content panels centered, max-width constrained"
+   "Card bg: #FFF7E6, border-radius 16px, no border"
+   ════════════════════════════════════════ */
+.content-shell {
+  max-width: 1040px;
+  margin: 0 auto 48px;
+  padding: 0 24px;
+}
+
+.content-card {
+  background: var(--cream);
+  border-radius: var(--radius-card);
+  padding: 32px;
+}
+
+/* ════════════════════════════════════════
+   HERO RANK CARDS
+   ════════════════════════════════════════ */
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.rank-card {
+  background: var(--cream);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 300ms var(--ease-cozy);
+  box-shadow: 0 2px 12px rgba(45,65,120,0.06);
+}
+
+.rank-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(45,65,120,0.1);
+}
+
+.rank-card.server-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--orange), #f5a040);
+}
+
+.rank-card.global-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--community-blue), #7b8fff);
+}
+
+.rank-card-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.server-card .rank-card-label { color: var(--orange); }
+.global-card .rank-card-label { color: var(--community-blue); }
+
+.rank-display {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.rank-badge {
+  width: 56px; height: 56px;
+  border-radius: var(--radius-btn);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.server-card .rank-badge {
+  background: linear-gradient(135deg, rgba(224,115,36,0.12), rgba(224,115,36,0.04));
+  color: var(--orange);
+}
+
+.global-card .rank-badge {
+  background: linear-gradient(135deg, rgba(74,108,247,0.12), rgba(74,108,247,0.04));
+  color: var(--community-blue);
+}
+
+.rank-info h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--dark);
+}
+
+.rank-info p {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--gray-5);
+  margin-top: 2px;
+}
+
+.xp-bar-wrap { margin-top: 8px; }
+
+.xp-bar-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--gray-5);
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.xp-bar-bg {
+  height: 8px;
+  background: var(--earth-tan);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.xp-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 1.2s cubic-bezier(0.22,1,0.36,1);
+}
+
+.server-card .xp-bar-fill { background: linear-gradient(90deg, var(--orange), #f5a040); }
+.global-card .xp-bar-fill { background: linear-gradient(90deg, var(--community-blue), #7b8fff); }
+
+/* ════════════════════════════════════════
+   COMMAND BOX
+   ════════════════════════════════════════ */
+.command-box {
+  background: var(--earth-tan);
+  border-radius: var(--radius-btn);
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--orange);
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.command-box .cmd-desc {
+  color: var(--brown);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* ════════════════════════════════════════
+   SECTION LAYOUT (2 columns)
+   ════════════════════════════════════════ */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 264px;
+  gap: 24px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--dark);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ════════════════════════════════════════
+   TRACK TOGGLE
+   ════════════════════════════════════════ */
+.track-toggle {
+  display: flex;
+  gap: 4px;
+  background: var(--earth-tan);
+  border-radius: var(--radius-pill);
+  padding: 4px;
+}
+
+.track-btn {
+  padding: 6px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: var(--brown);
+  transition: all 300ms var(--ease-cozy);
+  font-family: 'Nunito', sans-serif;
+}
+
+.track-btn.active {
+  background: var(--cream);
+}
+
+.track-btn.active.server-btn { color: var(--orange); }
+.track-btn.active.global-btn { color: var(--community-blue); }
+
+/* ════════════════════════════════════════
+   BATTLEPASS TRACK
+   ════════════════════════════════════════ */
+.pass-scroll {
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 24px;
+}
+
+.pass-scroll::-webkit-scrollbar { height: 4px; }
+.pass-scroll::-webkit-scrollbar-track { background: var(--earth-tan); border-radius: var(--radius-pill); }
+.pass-scroll::-webkit-scrollbar-thumb { background: var(--earth-3); border-radius: var(--radius-pill); }
+
+.pass-track {
+  display: flex;
+  gap: 0;
+  min-width: max-content;
+  position: relative;
+  padding: 12px 0 20px;
+}
+
+.pass-track::before {
+  content: '';
+  position: absolute;
+  top: 50px;
+  left: 32px;
+  right: 32px;
+  height: 4px;
+  background: var(--earth-tan);
+  z-index: 0;
+  border-radius: var(--radius-pill);
+}
+
+.pass-track.server-track::after {
+  content: '';
+  position: absolute;
+  top: 50px;
+  left: 32px;
+  height: 4px;
+  background: linear-gradient(90deg, var(--orange), rgba(224,115,36,0.3));
+  z-index: 1;
+  width: var(--progress-width, 40%);
+  transition: width 1.5s cubic-bezier(0.22,1,0.36,1);
+  border-radius: var(--radius-pill);
+}
+
+.pass-track.global-track::after {
+  content: '';
+  position: absolute;
+  top: 50px;
+  left: 32px;
+  height: 4px;
+  background: linear-gradient(90deg, var(--community-blue), rgba(74,108,247,0.3));
+  z-index: 1;
+  width: var(--progress-width, 25%);
+  transition: width 1.5s cubic-bezier(0.22,1,0.36,1);
+  border-radius: var(--radius-pill);
+}
+
+.milestone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 2;
+  width: 88px;
+  cursor: pointer;
+}
+
+.milestone:hover .m-node { transform: scale(1.06); }
+
+.m-node {
+  width: 52px; height: 52px;
+  border-radius: var(--radius-card);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  background: var(--cream);
+  transition: all 300ms var(--ease-cozy);
+  position: relative;
+  box-shadow: 0 2px 8px rgba(45,65,120,0.08);
+}
+
+.milestone.earned.server-m .m-node {
+  background: linear-gradient(135deg, rgba(224,115,36,0.12), rgba(224,115,36,0.04));
+  box-shadow: 0 0 12px rgba(224,115,36,0.2);
+}
+
+.milestone.earned.global-m .m-node {
+  background: linear-gradient(135deg, rgba(74,108,247,0.12), rgba(74,108,247,0.04));
+  box-shadow: 0 0 12px rgba(74,108,247,0.15);
+}
+
+.milestone.current.server-m .m-node {
+  background: rgba(224,115,36,0.1);
+  box-shadow: 0 0 0 3px rgba(224,115,36,0.25);
+  animation: pulse-s 2s ease-in-out infinite;
+}
+
+.milestone.current.global-m .m-node {
+  background: rgba(74,108,247,0.1);
+  box-shadow: 0 0 0 3px rgba(74,108,247,0.25);
+  animation: pulse-g 2s ease-in-out infinite;
+}
+
+@keyframes pulse-s {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(224,115,36,0.25); }
+  50% { box-shadow: 0 0 0 8px rgba(224,115,36,0); }
+}
+
+@keyframes pulse-g {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(74,108,247,0.25); }
+  50% { box-shadow: 0 0 0 8px rgba(74,108,247,0); }
+}
+
+.m-check {
+  position: absolute;
+  top: -5px; right: -5px;
+  width: 18px; height: 18px;
+  background: var(--orange);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px;
+  color: #fff;
+  font-weight: 800;
+  border: 2px solid var(--cream);
+}
+
+.global-m .m-check { background: var(--community-blue); }
+
+.m-level {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gray-5);
+  letter-spacing: 0.3px;
+}
+
+.milestone.earned .m-level { color: var(--dark); }
+.milestone.current.server-m .m-level { color: var(--orange); }
+.milestone.current.global-m .m-level { color: var(--community-blue); }
+
+.m-label {
+  font-size: 11px;
+  color: var(--gray-5);
+  text-align: center;
+  max-width: 80px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+
+.milestone.earned .m-label { color: var(--brown); }
+
+/* Major milestones */
+.milestone.major .m-node {
+  width: 60px; height: 60px;
+  border-radius: var(--radius-card);
+  font-size: 24px;
+}
+
+.milestone.major.earned .m-node {
+  box-shadow: 0 0 16px rgba(224,115,36,0.3);
+}
+
+/* ════════════════════════════════════════
+   ACTIVITY SECTION
+   ════════════════════════════════════════ */
+.activity-section {
+  margin-top: 8px;
+}
+
+.activity-card {
+  background: var(--cream);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  box-shadow: 0 2px 10px rgba(45,65,120,0.05);
+}
+
+.input-meter { margin-bottom: 16px; }
+.input-meter:last-child { margin-bottom: 0; }
+
+.input-meter-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.input-meter-label {
+  color: var(--dark);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.input-meter-val { font-weight: 700; font-size: 14px; }
+
+.input-bar-bg {
+  height: 8px;
+  background: var(--earth-tan);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.input-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 1s cubic-bezier(0.22,1,0.36,1);
+}
+
+/* ════════════════════════════════════════
+   SIDEBAR CARDS
+   ════════════════════════════════════════ */
+.stat-card {
+  background: var(--cream);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 10px rgba(45,65,120,0.05);
+}
+
+.stat-card h3 {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--gray-5);
+  margin-bottom: 16px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--earth-tan);
+  font-size: 14px;
+}
+
+.stat-row:last-child { border-bottom: none; }
+
+.stat-label { color: var(--gray-5); font-weight: 500; }
+
+.stat-val {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--dark);
+}
+
+.stat-val.orange { color: var(--orange); }
+.stat-val.blue   { color: var(--community-blue); }
+.stat-val.green  { color: var(--forest-green); }
+
+/* ════════════════════════════════════════
+   REWARD GRID
+   ════════════════════════════════════════ */
+.reward-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.reward-item {
+  background: var(--earth-tan);
+  border-radius: var(--radius-btn);
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 300ms var(--ease-cozy);
+}
+
+.reward-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(224,115,36,0.15);
+  background: rgba(224,115,36,0.12);
+}
+
+.reward-icon { font-size: 20px; margin-bottom: 4px; }
+
+.reward-name {
+  font-size: 10px;
+  color: var(--brown);
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.reward-type {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+}
+
+.reward-type.role     { color: var(--orange); }
+.reward-type.sticker  { color: var(--brown); }
+.reward-type.currency { color: var(--orange-dark); }
+.reward-type.cosmetic { color: var(--community-blue); }
+
+/* ════════════════════════════════════════
+   LEVELED ROLES
+   ════════════════════════════════════════ */
+.role-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* ════════════════════════════════════════
+   TOAST
+   ════════════════════════════════════════ */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--cream);
+  border-radius: var(--radius-card);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--dark);
+  box-shadow: 0 8px 32px rgba(45,65,120,0.15);
+  z-index: 999;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 400ms var(--ease-cozy);
+}
+
+.toast.visible {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.toast-icon { font-size: 24px; }
+.toast-sub { color: var(--gray-5); font-size: 12px; font-weight: 400; }
+
+/* ════════════════════════════════════════
+   DIVIDER — used between sections
+   ════════════════════════════════════════ */
+.divider {
+  height: 1px;
+  background: var(--earth-tan);
+  margin: 24px 0;
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ─── NAV (transparent, floating) ─── -->
+  <nav>
+    <div class="nav-logo">✨ <span>TATSU</span> × TRAILBOUND</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active server" onclick="switchTrack('server', this)">Server Track</button>
+      <button class="nav-tab global" onclick="switchTrack('global', this)">Global Track</button>
+    </div>
+    <div class="nav-right">
+      <div class="xp-pill">
+        <div class="xp-dot" style="background:var(--orange)"></div>
+        12,480 Server XP
+      </div>
+      <div class="xp-pill">
+        <div class="xp-dot" style="background:var(--community-blue)"></div>
+        48,200 Global XP
+      </div>
+      <div class="avatar">T</div>
+    </div>
+  </nav>
+
+  <!-- ─── PAGE TITLE (signature stroke text) ─── -->
+  <div class="page-title-wrap">
+    <div class="page-title">Your Progression</div>
+  </div>
+
+  <!-- ─── CONTENT SHELL (centered, constrained) ─── -->
+  <div class="content-shell">
+    <div class="content-card">
+
+      <!-- RANK HERO CARDS -->
+      <div class="hero">
+        <div class="rank-card server-card">
+          <div class="rank-card-label">Server Rank</div>
+          <div class="rank-display">
+            <div class="rank-badge">14</div>
+            <div class="rank-info">
+              <h2>Adventurer II</h2>
+              <p>Trailbound — #83 on server</p>
+            </div>
+          </div>
+          <div class="xp-bar-wrap">
+            <div class="xp-bar-labels">
+              <span>12,480 XP</span>
+              <span>Next: 15,000 XP</span>
+            </div>
+            <div class="xp-bar-bg">
+              <div class="xp-bar-fill" id="serverBarFill" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="rank-card global-card">
+          <div class="rank-card-label">Global Rank</div>
+          <div class="rank-display">
+            <div class="rank-badge">32</div>
+            <div class="rank-info">
+              <h2>Veteran III</h2>
+              <p>Across all Tatsu servers</p>
+            </div>
+          </div>
+          <div class="xp-bar-wrap">
+            <div class="xp-bar-labels">
+              <span>48,200 XP</span>
+              <span>Next: 55,000 XP</span>
+            </div>
+            <div class="xp-bar-bg">
+              <div class="xp-bar-fill" id="globalBarFill" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- COMMAND BOX -->
+      <div class="command-box">
+        /progression <span class="cmd-desc">— view your full progression & rewards</span>
+      </div>
+
+      <!-- MAIN 2-COL GRID -->
+      <div class="main-grid">
+        <div class="pass-section">
+
+          <div class="section-header">
+            <div class="section-title" id="passTitle">⚔️ Server Battlepass</div>
+            <div class="track-toggle">
+              <button class="track-btn active server-btn" id="serverBtn" onclick="switchTrack('server', null, this)">Server</button>
+              <button class="track-btn global-btn" id="globalBtn" onclick="switchTrack('global', null, this)">Global</button>
+            </div>
+          </div>
+
+          <!-- SERVER PASS TRACK -->
+          <div class="pass-scroll" id="serverTrack">
+            <div class="pass-track server-track" style="--progress-width: 48%">
+              <div class="milestone earned server-m">
+                <div class="m-node">🗡️<div class="m-check">✓</div></div>
+                <div class="m-level">LVL 1</div>
+                <div class="m-label">Starter Role</div>
+              </div>
+              <div class="milestone earned server-m">
+                <div class="m-node">💬<div class="m-check">✓</div></div>
+                <div class="m-level">LVL 3</div>
+                <div class="m-label">50 Credits</div>
+              </div>
+              <div class="milestone earned server-m">
+                <div class="m-node">🎨<div class="m-check">✓</div></div>
+                <div class="m-level">LVL 5</div>
+                <div class="m-label">Sticker Pack</div>
+              </div>
+              <div class="milestone earned server-m major">
+                <div class="m-node">👑<div class="m-check">✓</div></div>
+                <div class="m-level">LVL 10</div>
+                <div class="m-label">Veteran Role</div>
+              </div>
+              <div class="milestone earned server-m">
+                <div class="m-node">🪑<div class="m-check">✓</div></div>
+                <div class="m-level">LVL 12</div>
+                <div class="m-label">Furniture Item</div>
+              </div>
+              <div class="milestone current server-m">
+                <div class="m-node">⚡</div>
+                <div class="m-level">LVL 14</div>
+                <div class="m-label">You are here</div>
+              </div>
+              <div class="milestone server-m">
+                <div class="m-node">🧪</div>
+                <div class="m-level">LVL 16</div>
+                <div class="m-label">Cosmetic Pack</div>
+              </div>
+              <div class="milestone server-m">
+                <div class="m-node">💎</div>
+                <div class="m-level">LVL 18</div>
+                <div class="m-label">200 Credits</div>
+              </div>
+              <div class="milestone server-m major">
+                <div class="m-node">🏆</div>
+                <div class="m-level">LVL 20</div>
+                <div class="m-label">Elite Role</div>
+              </div>
+              <div class="milestone server-m">
+                <div class="m-node">🌟</div>
+                <div class="m-level">LVL 25</div>
+                <div class="m-label">UGC Pack</div>
+              </div>
+              <div class="milestone server-m major">
+                <div class="m-node">🔥</div>
+                <div class="m-level">LVL 30</div>
+                <div class="m-label">Legendary Role</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- GLOBAL PASS TRACK -->
+          <div class="pass-scroll" id="globalTrack" style="display:none">
+            <div class="pass-track global-track" style="--progress-width: 28%">
+              <div class="milestone earned global-m">
+                <div class="m-node">⭐<div class="m-check">✓</div></div>
+                <div class="m-level">LVL 5</div>
+                <div class="m-label">Starter Pack</div>
+              </div>
+              <div class="milestone earned global-m">
+                <div class="m-node">🪙<div class="m-check">✓</div></div>
+                <div class="m-level">LVL 10</div>
+                <div class="m-label">100 Gold</div>
+              </div>
+              <div class="milestone earned global-m major">
+                <div class="m-node">🎭<div class="m-check">✓</div></div>
+                <div class="m-level">LVL 20</div>
+                <div class="m-label">Cosmetic</div>
+              </div>
+              <div class="milestone earned global-m">
+                <div class="m-node">🏠<div class="m-check">✓</div></div>
+                <div class="m-level">LVL 25</div>
+                <div class="m-label">Furniture</div>
+              </div>
+              <div class="milestone earned global-m">
+                <div class="m-node">🎁<div class="m-check">✓</div></div>
+                <div class="m-level">LVL 30</div>
+                <div class="m-label">General Pack</div>
+              </div>
+              <div class="milestone current global-m">
+                <div class="m-node">💫</div>
+                <div class="m-level">LVL 32</div>
+                <div class="m-label">You are here</div>
+              </div>
+              <div class="milestone global-m">
+                <div class="m-node">🎯</div>
+                <div class="m-level">LVL 35</div>
+                <div class="m-label">200 Gold</div>
+              </div>
+              <div class="milestone global-m major">
+                <div class="m-node">🌌</div>
+                <div class="m-level">LVL 40</div>
+                <div class="m-label">Rare Cosmetic</div>
+              </div>
+              <div class="milestone global-m">
+                <div class="m-node">🧬</div>
+                <div class="m-level">LVL 45</div>
+                <div class="m-label">UGC Pack</div>
+              </div>
+              <div class="milestone global-m major">
+                <div class="m-node">👁️</div>
+                <div class="m-level">LVL 50</div>
+                <div class="m-label">Legendary</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ACTIVITY THIS WEEK -->
+          <div class="activity-section">
+            <div class="section-header">
+              <div class="section-title" style="font-size:18px">📊 Activity This Week</div>
+              <div style="font-size:14px;color:var(--gray-5);font-weight:600;">Inputs → Progression</div>
+            </div>
+            <div class="activity-card">
+              <div class="input-meter">
+                <div class="input-meter-top">
+                  <div class="input-meter-label">💬 Text Messages</div>
+                  <div class="input-meter-val" style="color:var(--orange)">284 / wk</div>
+                </div>
+                <div class="input-bar-bg">
+                  <div class="input-bar-fill" style="width:71%;background:linear-gradient(90deg,var(--orange),#f5a040)"></div>
+                </div>
+              </div>
+              <div class="input-meter">
+                <div class="input-meter-top">
+                  <div class="input-meter-label">🎙️ Voice Chat</div>
+                  <div class="input-meter-val" style="color:var(--community-blue)">6.2 hrs</div>
+                </div>
+                <div class="input-bar-bg">
+                  <div class="input-bar-fill" style="width:44%;background:linear-gradient(90deg,var(--community-blue),#7b8fff)"></div>
+                </div>
+              </div>
+              <div class="input-meter">
+                <div class="input-meter-top">
+                  <div class="input-meter-label">💛 Reactions / Replies</div>
+                  <div class="input-meter-val" style="color:var(--brown)">53</div>
+                </div>
+                <div class="input-bar-bg">
+                  <div class="input-bar-fill" style="width:27%;background:linear-gradient(90deg,var(--earth-3),var(--earth-tan))"></div>
+                </div>
+              </div>
+              <div class="input-meter">
+                <div class="input-meter-top">
+                  <div class="input-meter-label">🔔 Mentions by Others</div>
+                  <div class="input-meter-val" style="color:var(--forest-green)">12</div>
+                </div>
+                <div class="input-bar-bg">
+                  <div class="input-bar-fill" style="width:15%;background:linear-gradient(90deg,var(--forest-green),#5dc87a)"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+
+          <div class="stat-card">
+            <h3>Progress Summary</h3>
+            <div class="stat-row">
+              <div class="stat-label">Server Score</div>
+              <div class="stat-val orange">12,480</div>
+            </div>
+            <div class="stat-row">
+              <div class="stat-label">Global XP</div>
+              <div class="stat-val blue">48,200</div>
+            </div>
+            <div class="stat-row">
+              <div class="stat-label">Credits Earned</div>
+              <div class="stat-val orange">1,350 💰</div>
+            </div>
+            <div class="stat-row">
+              <div class="stat-label">Milestones Hit</div>
+              <div class="stat-val">5 / 11</div>
+            </div>
+            <div class="stat-row">
+              <div class="stat-label">Next Reward</div>
+              <div class="stat-val" style="color:var(--brown)">LVL 16</div>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <h3>Upcoming Rewards</h3>
+            <div class="reward-grid">
+              <div class="reward-item" onclick="showToast('🧪', 'Cosmetic Pack', 'Level 16')">
+                <div class="reward-icon">🧪</div>
+                <div class="reward-name">Cosmetic Pack</div>
+                <div class="reward-type cosmetic">Cosmetic</div>
+              </div>
+              <div class="reward-item" onclick="showToast('💎', '200 Credits', 'Level 18')">
+                <div class="reward-icon">💎</div>
+                <div class="reward-name">200 Credits</div>
+                <div class="reward-type currency">Currency</div>
+              </div>
+              <div class="reward-item" onclick="showToast('🏆', 'Elite Role', 'Level 20')">
+                <div class="reward-icon">🏆</div>
+                <div class="reward-name">Elite Role</div>
+                <div class="reward-type role">Role</div>
+              </div>
+              <div class="reward-item" onclick="showToast('🌟', 'UGC Pack', 'Level 25')">
+                <div class="reward-icon">🌟</div>
+                <div class="reward-name">UGC Pack</div>
+                <div class="reward-type cosmetic">UGC</div>
+              </div>
+              <div class="reward-item" onclick="showToast('🎨', 'Sticker Drop', 'Level 22')">
+                <div class="reward-icon">🎨</div>
+                <div class="reward-name">Sticker Drop</div>
+                <div class="reward-type sticker">Sticker</div>
+              </div>
+              <div class="reward-item" onclick="showToast('🔥', 'Legendary Role', 'Level 30')">
+                <div class="reward-icon">🔥</div>
+                <div class="reward-name">Legend Role</div>
+                <div class="reward-type role">Role</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <h3>Leveled Roles</h3>
+            <div class="stat-row">
+              <div class="stat-label" style="display:flex;align-items:center;gap:8px">
+                <span class="role-dot" style="background:var(--orange)"></span>
+                Adventurer
+              </div>
+              <div class="stat-val" style="font-size:12px;color:var(--orange)">✓ Earned</div>
+            </div>
+            <div class="stat-row">
+              <div class="stat-label" style="display:flex;align-items:center;gap:8px">
+                <span class="role-dot" style="background:var(--orange-dark)"></span>
+                Veteran
+              </div>
+              <div class="stat-val" style="font-size:12px;color:var(--orange-dark)">✓ Earned</div>
+            </div>
+            <div class="stat-row">
+              <div class="stat-label" style="display:flex;align-items:center;gap:8px">
+                <span class="role-dot" style="background:var(--gray-4)"></span>
+                Elite
+              </div>
+              <div class="stat-val" style="font-size:12px;color:var(--gray-5)">LVL 20</div>
+            </div>
+            <div class="stat-row">
+              <div class="stat-label" style="display:flex;align-items:center;gap:8px">
+                <span class="role-dot" style="background:var(--gray-4)"></span>
+                Legendary
+              </div>
+              <div class="stat-val" style="font-size:12px;color:var(--gray-5)">LVL 30</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-icon" id="toastIcon">🏆</div>
+  <div>
+    <div id="toastTitle">Reward Preview</div>
+    <div class="toast-sub" id="toastSub">Click reward to preview</div>
+  </div>
+</div>
+
+<script>
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('serverBarFill').style.width = '83%';
+      document.getElementById('globalBarFill').style.width = '62%';
+    }, 300);
+  });
+
+  let currentTrack = 'server';
+
+  function switchTrack(track, navBtn, trackBtn) {
+    currentTrack = track;
+
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+    if (navBtn) navBtn.classList.add('active');
+    else {
+      document.querySelectorAll('.nav-tab').forEach(b => {
+        if (b.textContent.toLowerCase().includes(track)) b.classList.add('active');
+      });
+    }
+
+    document.querySelectorAll('.track-btn').forEach(b => b.classList.remove('active'));
+    if (trackBtn) trackBtn.classList.add('active');
+    else {
+      document.querySelectorAll('.track-btn').forEach(b => {
+        if (b.classList.contains(track + '-btn')) b.classList.add('active');
+      });
+    }
+
+    document.getElementById('serverTrack').style.display = track === 'server' ? 'block' : 'none';
+    document.getElementById('globalTrack').style.display = track === 'global' ? 'block' : 'none';
+
+    const t = document.getElementById('passTitle');
+    t.textContent = track === 'server' ? '⚔️ Server Battlepass' : '🌐 Global Battlepass';
+  }
+
+  function showToast(icon, title, sub) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toastIcon').textContent = icon;
+    document.getElementById('toastTitle').textContent = title;
+    document.getElementById('toastSub').textContent = 'Unlocks at ' + sub;
+    toast.classList.add('visible');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => toast.classList.remove('visible'), 3000);
+  }
+</script>
+</body>
+</html>
